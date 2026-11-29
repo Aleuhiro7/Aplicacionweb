@@ -105,16 +105,19 @@
     buscar_ejercicio({ texto }) {
       const q = norm(texto).split(/\s+/).filter(Boolean);
       const found = Store.library().filter((x) => q.every((w) => norm(`${x.name} ${x.group} ${x.equipment || ''}`).includes(w)));
-      return { ejercicios: found.slice(0, 25).map((x) => ({ id: x.id, nombre: x.name, musculo: x.group })) };
+      return { ejercicios: found.slice(0, 25).map((x) => ({ id: x.id, nombre: x.name, musculo: x.group, carpeta: { gimnasio: 'gimnasio', 'casa-pc': 'casa (peso corporal)', 'casa-mc': 'casa (mancuernas)' }[x.place || 'gimnasio'] })) };
     },
-    biblioteca_rutina({ cliente_id, musculos }) {
+    biblioteca_rutina({ cliente_id, musculos, lugar }) {
+      const PL = { gimnasio: 'gimnasio', casa_peso_corporal: 'casa-pc', casa_mancuernas: 'casa-mc' };
+      const place = PL[lugar] || 'gimnasio';
+      const inPlace = (x) => (x.place || 'gimnasio') === place;
       // Tu biblioteca y tu método por músculo (estructura por patrones), y lo del cliente que importa para la rutina.
       const ALIAS = { femoral: 'isquiotibiales', femorales: 'isquiotibiales', isquios: 'isquiotibiales', gluteo: 'gluteos', culo: 'gluteos', abdomen: 'core', abdominales: 'core', abs: 'core', gemelo: 'gemelos', pantorrilla: 'gemelos', hombro: 'hombros', espalda: 'espalda', dorsal: 'espalda', biceps: 'biceps', triceps: 'triceps', pierna: 'cuadriceps', cuadricep: 'cuadriceps', aductor: 'aductores', antebrazos: 'antebrazo' };
       const want = (musculos || []).map((m) => { const k = norm(m); return ALIAS[k] || k; });
-      const groups = [...new Set(Store.library().map((x) => x.group).filter(Boolean))].filter((g) => !want.length || want.some((w) => norm(g).includes(w) || w.includes(norm(g))));
+      const groups = [...new Set(Store.library().filter(inPlace).map((x) => x.group).filter(Boolean))].filter((g) => !want.length || want.some((w) => norm(g).includes(w) || w.includes(norm(g))));
       const G = window.LIBRARY_GUIDES || {};
       const out = { musculos: groups.map((g) => {
-        const ex = Store.library().filter((x) => x.group === g);
+        const ex = Store.library().filter((x) => x.group === g && inPlace(x));
         const pats = [...new Set(ex.map((x) => x.pattern || 'Otros'))].sort((a, b) => a.localeCompare(b, 'es', { numeric: true }));
         const basics = ((G[g] || []).find((x) => /pautas/i.test(x.title)) || {}).items || [];
         return { musculo: g, metodo: basics.filter((t) => /^(Estructura|Frecuencia)/.test(t)),

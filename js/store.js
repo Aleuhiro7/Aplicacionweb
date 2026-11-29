@@ -59,7 +59,8 @@
     {
       const lib = new Map(base.library.map((x) => [x.id, x]));
       const key = (n) => String(n || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-      const byName = new Map(base.library.filter((x) => x.builtIn).map((x) => [key(x.name), x]));
+      // Si un nombre está en el gimnasio y en casa, gana el del gimnasio (el de siempre).
+      const byName = new Map(base.library.filter((x) => x.builtIn).slice().sort((a, b) => ((a.place || 'gimnasio') === 'gimnasio') - ((b.place || 'gimnasio') === 'gimnasio')).map((x) => [key(x.name), x]));
       for (const r of base.routines) {
         for (const d of r.days || []) {
           for (const ex of d.exercises || []) {

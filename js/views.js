@@ -43,6 +43,7 @@
     foodView: 'alimentos', // 'alimentos' | 'bloques'
     pick: null, // { client, day } cuando se elige un ejercicio para una rutina
     libGroup: 'todos',
+    libPlace: 'gimnasio', // carpeta de la biblioteca: gimnasio, casa-pc (tu propio peso) o casa-mc (mancuernas)
     openPay: null, // cliente con el desplegable de pago abierto
   };
 
@@ -705,13 +706,16 @@
   }
 
   /** Toda la biblioteca de un músculo para elegir uno o varios ejercicios y añadirlos al día. */
-  function musclePicker(clientId, dayId, group) {
+  function musclePicker(clientId, dayId, group, placeArg) {
     const c = Store.get('clients', clientId);
     const r = Store.routineFor(clientId);
     const day = r && findDay(r, dayId);
     if (!c || !day) return;
+    // Carpeta: la que se eligió la última vez en esta rutina (un cliente que entrena en casa la tendrá siempre a mano).
+    const place = placeArg || r.place || 'gimnasio';
+    if (placeArg && r.place !== placeArg) { r.place = placeArg; Store.update('routines', r.id, { place: placeArg }); }
     const have = new Set((day.exercises || []).map((x) => x.libraryId).filter(Boolean));
-    const items = filteredLibrary().filter((x) => x.group === group);
+    const items = filteredLibrary(place, group, '');
     const pats = [];
     for (const ex of items) {
       let lp = pats[pats.length - 1];
@@ -720,8 +724,10 @@
     }
     UI.openModal({
       title: `${group} · ${day.name}`,
-      body: `<p class="muted" style="margin-top:0">Toca los ejercicios que quieras (${plural(items.length, 'ejercicio', 'ejercicios')} en la biblioteca) y pulsa «Añadir».</p>
-        ${libraryGuide(group)}
+      body: `<div class="lib-places sm" role="tablist" aria-label="Carpeta">${PLACES().map(([k, l, ic]) => `<button type="button" class="lib-place${place === k ? ' active' : ''}" data-mpick-place="${k}"><span class="lib-place-ic">${ic}</span><span><strong>${esc(l)}</strong></span></button>`).join('')}</div>
+        <p class="muted" style="margin-top:0">Toca los ejercicios que quieras (${plural(items.length, 'ejercicio', 'ejercicios')} de ${esc(group.toLowerCase())} en ${esc(placeName(place).toLowerCase())}) y pulsa «Añadir».</p>
+        ${place === 'gimnasio' ? libraryGuide(group) : ''}
+        ${items.length ? '' : '<p class="muted">No hay ejercicios de este músculo en esta carpeta.</p>'}
         <div class="mpick">${pats.map((p) => `
           ${p.name ? `<div class="lib-pattern"><span>${esc(p.name)}</span>${p.items[0].rest ? `<span class="muted">Descanso ${esc(p.items[0].rest)}</span>` : ''}</div>` : ''}
           <div class="lib-grid">${p.items.map((ex) => `
@@ -743,6 +749,7 @@
           add.textContent = n ? `Añadir (${n})` : 'Añadir';
         });
         dlg.querySelector('#mpick-manual').onclick = () => { UI.closeModal(); setTimeout(() => exerciseForm(c, r, day, null, group), 50); };
+        dlg.querySelectorAll('[data-mpick-place]').forEach((b) => { b.onclick = () => { if (b.dataset.mpickPlace === place) return; UI.closeModal(); setTimeout(() => musclePicker(clientId, dayId, group, b.dataset.mpickPlace), 30); }; });
       },
       onSubmit: () => {
         const ids = [...document.querySelectorAll('#modal .mpick input:checked')].map((i) => i.value);
@@ -4156,8 +4163,11 @@
 
   const MUSCLE_GROUPS = ['Pecho', 'Espalda', 'Hombros', 'Bíceps', 'Tríceps', 'Cuádriceps', 'Isquiotibiales', 'Glúteos', 'Gemelos', 'Aductores', 'Antebrazo', 'Core / Abdomen', 'Cuerpo completo', 'Cardio', 'Movilidad / Estiramientos', 'Otros'];
 
-  function libraryGroups() {
-    const used = new Set(Store.data.library.map((x) => x.group).filter(Boolean));
+  const PLACES = () => window.LIBRARY_PLACES || [['gimnasio', 'Gimnasio', '🏋️']];
+  const placeOf = (x) => (x && x.place) || 'gimnasio';
+  const placeName = (k) => (PLACES().find((p) => p[0] === k) || [k, k])[1];
+  function libraryGroups(place) {
+    const used = new Set(Store.data.library.filter((x) => !place || placeOf(x) === place).map((x) => x.group).filter(Boolean));
     return MUSCLE_GROUPS.filter((g) => used.has(g)).concat([...used].filter((g) => !MUSCLE_GROUPS.includes(g)).sort((a, b) => a.localeCompare(b, 'es')));
   }
 
@@ -4165,8 +4175,8 @@
     return (t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
   }
 
-  function filteredLibrary() {
-    const q = normalizeText(state.libSearch);
+  function filteredLibrary(place = state.libPlace, group = state.libGroup, search = state.libSearch) {
+    const q = normalizeText(search);
     const order = libraryGroups();
     const rank = (g) => { const i = order.indexOf(g); return i < 0 ? 999 : i; };
     // Orden: grupo → patrón → orden original del PDF (los añadidos a mano, por nombre).
@@ -4175,7 +4185,8 @@
     return Store.library().sort((a, b) => rank(a.group) - rank(b.group)
       || (a.pattern || '\uffff').localeCompare(b.pattern || '\uffff', 'es')
       || pos(a) - pos(b) || a.name.localeCompare(b.name, 'es')).filter((x) => {
-      if (state.libGroup !== 'todos' && x.group !== state.libGroup) return false;
+      if (place && placeOf(x) !== place) return false;
+      if (group !== 'todos' && x.group !== group) return false;
       if (!q) return true;
       return [x.name, x.group, x.pattern, x.equipment, x.description].some((f) => normalizeText(f).includes(q));
     });
@@ -4246,7 +4257,7 @@
     }
     return groups.map((g) => `
       <h3 class="lib-group">${esc(g.name)} <span class="muted">${g.patterns.reduce((n, p) => n + p.items.length, 0)}</span></h3>
-      ${searching ? '' : libraryGuide(g.name)}
+      ${searching || state.libPlace !== 'gimnasio' ? '' : libraryGuide(g.name)}
       ${g.patterns.map((p) => `
         ${p.name ? `<div class="lib-pattern"><span>${esc(p.name)}</span>${p.items[0].rest ? `<span class="muted">Descanso ${esc(p.items[0].rest)}</span>` : ''}</div>` : ''}
         <div class="lib-grid">${p.items.map((ex) => `
@@ -4260,7 +4271,7 @@
   }
 
   function renderLibrary() {
-    const groups = libraryGroups();
+    const groups = libraryGroups(state.libPlace);
     if (state.libGroup !== 'todos' && !groups.includes(state.libGroup)) state.libGroup = 'todos';
     const chip = (v, l) => `<button class="chip${state.libGroup === v ? ' active' : ''}" data-action="lib-group" data-value="${esc(v)}">${esc(l)}</button>`;
     const pick = pickContext();
@@ -4278,6 +4289,7 @@
       <div class="page-header">
         <div><h1 class="display">Biblioteca de ejercicios</h1><p>${plural(Store.data.library.length, 'ejercicio', 'ejercicios')}</p></div>
       </div>
+      <div class="lib-places" role="tablist" aria-label="Carpetas">${PLACES().map(([k, l, ic]) => `<button type="button" role="tab" class="lib-place${state.libPlace === k ? ' active' : ''}" data-action="lib-place" data-value="${k}" aria-selected="${state.libPlace === k}"><span class="lib-place-ic">${ic}</span><span><strong>${esc(l)}</strong><small>${plural(Store.data.library.filter((x) => placeOf(x) === k).length, 'ejercicio', 'ejercicios')}</small></span></button>`).join('')}</div>
       <div class="card">
         <div class="toolbar">
           <input type="search" class="search" id="library-search" placeholder="Buscar ejercicio, grupo muscular o material…" value="${esc(state.libSearch)}" aria-label="Buscar ejercicios">
@@ -4300,6 +4312,7 @@
       title: existing ? 'Editar ejercicio' : 'Nuevo ejercicio',
       fields: [
         { name: 'name', label: 'Nombre', required: true, full: true },
+        { name: 'place', label: 'Carpeta', type: 'select', options: PLACES().map(([value, label]) => ({ value, label })), default: state.libPlace },
         { name: 'group', label: 'Grupo muscular', datalist: MUSCLE_GROUPS, placeholder: 'Ej.: Pecho, Glúteos…' },
         { name: 'pattern', label: 'Patrón', datalist: [...new Set(Store.data.library.map((x) => x.pattern).filter(Boolean))], placeholder: 'Ej.: Patrón 1 · Curl pesado' },
         { name: 'equipment', label: 'Material', placeholder: 'Ej.: Barra, mancuernas, polea, sin material' },
@@ -4311,7 +4324,7 @@
         { name: 'video', label: 'Enlace a vídeo (opcional)', type: 'url', full: true, placeholder: 'https://…' },
         { name: 'img', label: 'Foto', type: 'select', full: true, options: photoOptions(), hint: 'Elige la foto de un ejercicio de la biblioteca, o deja «Automática» para usar la del más parecido por nombre.' },
       ],
-      values: existing ? Object.assign({}, existing, { img: existing.imgOff ? '__none' : existing.img || '' }) : (state.libGroup !== 'todos' ? { group: state.libGroup } : {}),
+      values: existing ? Object.assign({ place: 'gimnasio' }, existing, { img: existing.imgOff ? '__none' : existing.img || '' }) : Object.assign({ place: state.libPlace }, state.libGroup !== 'todos' ? { group: state.libGroup } : {}),
       onReady: (dlg) => {
         const sel = dlg.querySelector('#f-img');
         const prev = document.createElement('div');
@@ -5604,6 +5617,7 @@
     'block-toggle': (d, el) => { const det = el.closest('details'); det.open = !det.open; state.openBlock = det.open ? d.id : null; },
     'lib-open': (d) => openLibraryExercise(d.id),
     'lib-group': (d) => { state.libGroup = d.value; App.render(); },
+    'lib-place': (d) => { state.libPlace = d.value; state.libGroup = 'todos'; App.render(); },
     'routine-create': (d) => routineForm(Store.get('clients', d.client)),
     'routine-edit': (d) => routineForm(Store.get('clients', d.client), Store.routineFor(d.client)),
     'routine-copy': (d) => copyRoutine(Store.get('clients', d.client)),

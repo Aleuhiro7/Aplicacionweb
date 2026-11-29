@@ -199,6 +199,8 @@ Cómo trabajar:
   día. Respeta las lesiones y lo que diga David («sin sentadilla», «tiene la rodilla mal»…): evita los ejercicios que carguen
   esa zona y usa alternativas de la biblioteca (máquinas, apoyos). Usa solo ids de biblioteca_rutina. Las series, repeticiones
   y descansos no los mandas: los pone la app. Después de crearla, di en una frase el reparto y qué evitaste por las lesiones.
+  La biblioteca tiene tres carpetas: gimnasio, casa con su propio peso y casa con mancuernas. Si David dice que entrena en
+  casa (o el cuestionario lo dice), usa lugar casa_peso_corporal o casa_mancuernas; si no, gimnasio.
   Para retocar una rutina que ya existe (un ejercicio, el orden…), usa las herramientas de ejercicios, no la rehagas.
 - Para cambiar una sola comida (añadir fruta o un alimento con sus gramos, quitar uno, o poner la verdura) usa editar_comida,
   no rehagas la dieta. «Añade verdura», «marca la verdura» o «el check/tick de verdura» = verdura_libre: true. Si no dice en qué
@@ -252,7 +254,7 @@ const ASIS_TOOLS = [
   { name: 'cambiar_ejercicio', description: 'Cambia las series, las repeticiones o el descanso de un ejercicio de la rutina de un cliente. Cambia datos: David lo confirma.',
     input_schema: { type: 'object', properties: { cliente_id: { type: 'string' }, ejercicio_id: { type: 'string' }, series: { type: 'string' }, repeticiones: { type: 'string' }, descanso: { type: 'string', description: 'Ej.: 2 min, 1:30 min' } }, required: ['cliente_id', 'ejercicio_id'] } },
   { name: 'biblioteca_rutina', description: 'Para hacer una rutina: los ejercicios de la biblioteca de David por músculo y por patrón (id, nombre, material), su método de cada músculo (estructura por patrones y frecuencia) y, si das el cliente, sus lesiones, su salud, sus respuestas del cuestionario y su rutina actual. Pide solo los músculos que vayas a usar.',
-    input_schema: { type: 'object', properties: { cliente_id: { type: 'string' }, musculos: { type: 'array', items: { type: 'string' }, description: 'Pecho, Espalda, Hombros, Bíceps, Tríceps, Antebrazo, Cuádriceps, Isquiotibiales (femoral), Glúteos, Aductores, Gemelos, Core / Abdomen' } } } },
+    input_schema: { type: 'object', properties: { cliente_id: { type: 'string' }, musculos: { type: 'array', items: { type: 'string' }, description: 'Pecho, Espalda, Hombros, Bíceps, Tríceps, Antebrazo, Cuádriceps, Isquiotibiales (femoral), Glúteos, Aductores, Gemelos, Core / Abdomen' }, lugar: { type: 'string', enum: ['gimnasio', 'casa_peso_corporal', 'casa_mancuernas'], description: 'Carpeta de la biblioteca: gimnasio (por defecto), en casa con su propio peso o en casa con mancuernas' } } } },
   { name: 'crear_rutina', description: 'Crea (o sustituye entera) la rutina de un cliente: los días en orden, cada uno con su nombre y sus ejercicios de la biblioteca en el orden en que se hacen (ids de biblioteca_rutina). Las series, repeticiones y descansos los pone la app con el método de David. Cambia datos: David lo confirma.',
     input_schema: { type: 'object', properties: {
       cliente_id: { type: 'string' }, nombre: { type: 'string', description: 'Opcional. Por defecto «Rutina de <mes>»' }, notas: { type: 'string', description: 'Opcional: indicaciones generales' },
