@@ -9,7 +9,7 @@ import {
 } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
 import {
   initializeFirestore, doc, onSnapshot, setDoc, serverTimestamp,
-  getDoc, deleteDoc, getDocFromServer, collection, getDocs,
+  getDoc, deleteDoc, getDocFromServer, collection, getDocs, query, where,
 } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 
 const firebaseConfig = {
@@ -251,6 +251,13 @@ async function fetchQuestionnaire(token) {
   return snap.exists() ? snap.data() : null;
 }
 
+/** Todos los cuestionarios de este entrenador (para recuperar respuestas de enlaces que la app no tenga apuntados). */
+async function listMyQuestionnaires() {
+  if (!state.user) return [];
+  const snap = await getDocs(query(collection(db, 'cuestionarios'), where('owner', '==', state.user.uid)));
+  return snap.docs.map((d) => Object.assign({ token: d.id }, d.data()));
+}
+
 async function signIn() {
   const provider = new GoogleAuthProvider();
   provider.setCustomParameters({ prompt: 'select_account' });
@@ -304,6 +311,6 @@ document.addEventListener('click', (e) => {
   }
 });
 
-window.Sync = { signIn, logout, settingsHTML, state, uploadPhoto, downloadPhoto, deletePhoto, createQuestionnaire, fetchQuestionnaire, publishPlan, publishPortal, fetchPortal, fetchWorkouts, aiSummary, assistantCall };
+window.Sync = { signIn, logout, settingsHTML, state, uploadPhoto, downloadPhoto, deletePhoto, createQuestionnaire, fetchQuestionnaire, listMyQuestionnaires, publishPlan, publishPortal, fetchPortal, fetchWorkouts, aiSummary, assistantCall };
 setStatus(state.status);
 App.render();

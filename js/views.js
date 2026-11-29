@@ -4827,6 +4827,7 @@
     try {
       if (!reuse) {
         await Sync.createQuestionnaire(token, {
+          clientId: c.id,
           clientName: c.name.split(' ')[0],
           coach: (Store.settings.trainerName || 'David Orihuela').split(' ')[0],
           questions: questions(),
@@ -4929,6 +4930,53 @@
     return found;
   }
 
+  /**
+   * Cuestionarios iniciales respondidos que la app no tiene apuntados (p. ej. enviados desde otro dispositivo cuyo registro
+   * se perdió al sincronizar): se buscan en la nube y se recuperan. Si se sabe de qué cliente es, va a su ficha; si no,
+   * sale en el panel como cuestionario rellenado. Solo los respondidos en los últimos 30 días.
+   */
+  let lastRecover = 0;
+  async function recoverQuestionnaires(force) {
+    if (!window.Sync || !Sync.listMyQuestionnaires || !Sync.state.user) return 0;
+    if (!force && Date.now() - lastRecover < 10 * 60 * 1000) return 0;
+    lastRecover = Date.now();
+    const docs = await Sync.listMyQuestionnaires();
+    const known = new Set([
+      ...Store.data.forms.map((f) => f.token),
+      ...Store.data.clients.map((c) => c.questionnaire && c.questionnaire.linkToken),
+      ...Store.data.clients.flatMap((c) => (c.revisions || []).map((r) => r.token)),
+      ...Store.data.clients.map((c) => c.foodQuiz && c.foodQuiz.token),
+      ...(Store.settings.qTokensSeen || []),
+    ].filter(Boolean));
+    const since = U.addDays(today(), -30);
+    let found = 0;
+    for (const d of docs) {
+      if (known.has(d.token) || d.kind || !d.answeredAt || !Array.isArray(d.answers) || !Array.isArray(d.questions)) continue;
+      const answeredAt = d.answeredAt.toDate ? U.toISODate(d.answeredAt.toDate()) : today();
+      if (answeredAt < since) continue;
+      const items = d.questions.map((q, i) => ({ q: qText(q), a: String(d.answers[i] || '').trim() }));
+      const ans = (re) => ((items.find((x) => re.test(x.q)) || {}).a || '');
+      // ¿De qué cliente es? Por su id (enlaces nuevos) o, si solo hay uno sin cuestionario con ese nombre, por el nombre.
+      let c = d.clientId && Store.get('clients', d.clientId);
+      if (!c && d.clientName) {
+        const same = Store.data.clients.filter((x) => x.name.split(' ')[0].toLowerCase() === String(d.clientName).toLowerCase() && !(x.questionnaire && x.questionnaire.answeredAt));
+        if (same.length === 1) c = same[0];
+      }
+      if (c && !(c.questionnaire && c.questionnaire.answeredAt && c.questionnaire.linkToken !== d.token)) {
+        Store.update('clients', c.id, { questionnaire: Object.assign({}, c.questionnaire || {}, { linkToken: d.token, items, answeredAt, reviewedAt: '' }) });
+        UI.toast(`${c.name.split(' ')[0]} ha respondido el cuestionario`);
+      } else {
+        const name = ans(/^nombre/i) || d.clientName || 'Alguien';
+        Store.add('forms', { name, phone: ans(/^tel[eé]fono/i), token: d.token, sentAt: answeredAt, answeredAt, reviewedAt: '', items, clientId: '' });
+        UI.toast(`${name.split(' ')[0]} ha rellenado el cuestionario`);
+      }
+      Store.settings.qTokensSeen = [...(Store.settings.qTokensSeen || []), d.token].slice(-300);
+      found++;
+    }
+    if (found) Store.save();
+    return found;
+  }
+
   /** Mira en la nube si algún cliente ha respondido su cuestionario por enlace. */
   let checkingLinks = false;
   async function checkQuestionnaireLinks(onlyClientId, manual) {
@@ -4969,6 +5017,7 @@
     } finally {
       checkingLinks = false;
     }
+    try { found += await recoverQuestionnaires(manual); } catch (e) { console.error('Cuestionarios sin apuntar', e); }
     try { found += await importRevisions(onlyClientId); } catch (e) { console.error('Revisiones por enlace', e); }
     try { found += await importFoodQuizzes(onlyClientId); } catch (e) { console.error('Cuestionarios de alimentación', e); }
     if (found) App.render();
