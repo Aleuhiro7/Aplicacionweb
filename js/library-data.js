@@ -16,6 +16,16 @@
   const SHORT = ['Bíceps', 'Tríceps', 'Hombros']; // músculos pequeños: 1:30 min
   const restOf = (group) => (LEGS.includes(group) ? '3 min' : SHORT.includes(group) ? '1:30 min' : '2 min');
   const METHOD_REPS = '12–15 repeticiones a 1 del fallo / 6–8 repeticiones pesada al fallo / máximas repeticiones con el peso de la 1.ª serie';
+  /* En casa NO se aplica el método: cada ejercicio lleva su pauta sencilla (un rango de repeticiones o de segundos)
+   * y descansos más cortos: 1:30 min en pierna y espalda/pecho, 1 min en brazos, hombros, gemelos y abdomen. */
+  function homeReps(r) {
+    const t = String(r || '');
+    if (/\d\s*(s|m)\b/.test(t) || / s |seg|m \(/.test(t)) return t.replace(/\s*\([^)]*\)/g, '').trim();
+    const n = (t.match(/\d+/g) || []).map(Number);
+    if (!n.length) return t;
+    return `${Math.min(...n)}–${Math.max(...n)} repeticiones`;
+  }
+  const homeRest = (group) => (['Bíceps', 'Tríceps', 'Hombros', 'Gemelos', 'Core / Abdomen', 'Antebrazo'].includes(group) ? '1 min' : '1:30 min');
   /** Añade los ejercicios de un patrón (comparten grupo, patrón, descanso y tempo). */
   function pattern(group, prefix, name, { rest = '', tempo = '', place = 'gimnasio' } = {}, exercises) {
     let k = 0; // los ejercicios con id propio (extra.id) no cambian la numeración de los demás
@@ -24,7 +34,7 @@
       if (!own) k++;
       list.push(Object.assign({
         id: own || `${prefix}-${k}`, name: n, group, pattern: name, place, equipment, sets: METHOD_SETS, reps: METHOD_REPS, rest: restOf(group), tempo, description, video: '',
-      }, extra || {}, { sets: METHOD_SETS, reps: METHOD_REPS, rest: restOf(group) }));
+      }, extra || {}, place === 'gimnasio' ? { sets: METHOD_SETS, reps: METHOD_REPS, rest: restOf(group) } : { sets, reps: homeReps(reps), rest: homeRest(group) }));
     });
   }
 

@@ -827,14 +827,14 @@ function renderWorkout() {
       <button type="button" class="btn sm" id="cz-wk-finish">Terminar</button>
     </header>
     <div class="cz-progress"><i style="width:${Math.round((doneSets / allSets) * 100)}%"></i></div>
-    <div class="cz-approach cz-approach-grid">
+    ${/pesada/i.test(e.reps || '') ? `<div class="cz-approach cz-approach-grid">
       <p class="cz-ap-title"><b>Series de aproximación</b> · 7–8 repeticiones · <b>1 min</b> de descanso entre series</p>
       <div class="cz-ap-opts">
         <div><span>Músculo grande o en frío</span><em><b>3 series</b><i> ·</i> al 50, 70 y 90 % del peso efectivo</em></div>
         <div><span>Músculo mediano o templado</span><em><b>2 series</b><i> ·</i> al 50 y 70 % del peso efectivo</em></div>
         <div><span>Músculo pequeño o ya caliente</span><em><b>1 serie</b><i> ·</i> al 50 % del peso efectivo</em></div>
       </div>
-    </div>
+    </div>` : ''}
     <section class="cz-wk" style="--cz-accent:${esc(e.color || '#6e8bff')}">
       ${e.img0 ? `<div class="cz-photos"><figure><img src="${esc(e.img0)}" alt=""><figcaption>Inicio</figcaption></figure><figure><img src="${esc(e.img1)}" alt=""><figcaption>Final</figcaption></figure></div>` : ''}
       <div class="cz-wk-info">

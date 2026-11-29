@@ -200,7 +200,8 @@ Cómo trabajar:
   esa zona y usa alternativas de la biblioteca (máquinas, apoyos). Usa solo ids de biblioteca_rutina. Las series, repeticiones
   y descansos no los mandas: los pone la app. Después de crearla, di en una frase el reparto y qué evitaste por las lesiones.
   La biblioteca tiene tres carpetas: gimnasio, casa con su propio peso y casa con mancuernas. Si David dice que entrena en
-  casa (o el cuestionario lo dice), usa lugar casa_peso_corporal o casa_mancuernas; si no, gimnasio.
+  casa (o el cuestionario lo dice), usa lugar casa_peso_corporal o casa_mancuernas; si no, gimnasio. En casa NO se aplica el
+  método de David (ni sus 3 series ni sus descansos): cada ejercicio de casa ya trae su pauta. Sí reparte por patrones y músculos.
   Para retocar una rutina que ya existe (un ejercicio, el orden…), usa las herramientas de ejercicios, no la rehagas.
 - Para cambiar una sola comida (añadir fruta o un alimento con sus gramos, quitar uno, o poner la verdura) usa editar_comida,
   no rehagas la dieta. «Añade verdura», «marca la verdura» o «el check/tick de verdura» = verdura_libre: true. Si no dice en qué
