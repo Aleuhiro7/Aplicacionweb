@@ -371,7 +371,6 @@
       ? `<a class="title wa-link" href="${wa}" target="_blank" rel="noopener" title="Abrir WhatsApp con ${esc(c.name)}">${U.icon('message')}${esc(c.name)}</a>`
       : `<a class="title" href="#/clientes/${c.id}" style="color:inherit;text-decoration:none">${esc(c.name)}</a>`;
     return `<li class="task review">
-      <button class="task-check" data-action="complete-review" data-client="${c.id}" role="checkbox" aria-checked="false" aria-label="Marcar ${esc(ri.label.toLowerCase())} de ${esc(c.name)} como hecho" title="Marcar como hecho"></button>
       ${avatar(c)}
       <div class="grow">
         ${name}
@@ -392,7 +391,7 @@
     const rec = Store.add('reviews', { clientId, type: ri.type, due: ri.date, date: today() });
     App.render();
     const next = Store.reviewInfo(c);
-    UI.toast(`${ri.label} de ${c.name.split(' ')[0]} hecho${next ? ` · siguiente: ${next.label.toLowerCase()} el ${U.fmtDateShort(next.date)}` : ''}`, {
+    UI.toast(`${ri.label} de ${c.name.split(' ')[0]} ${/^revisi/i.test(ri.label) ? 'hecha' : 'hecho'}${next ? ` · siguiente: ${next.label.toLowerCase()} el ${U.fmtDateShort(next.date)}` : ''}`, {
       label: 'Deshacer',
       onClick: () => { Store.remove('reviews', rec.id); App.render(); },
     });
@@ -3418,7 +3417,10 @@
     if (k) delete m[k]; else for (const key of Object.keys(m)) delete m[key];
     Store.settings.omittedAlerts = m; Store.save();
   }
-  const omitBtn = (k) => `<button type="button" class="alert-omit" data-action="alert-omit" data-value="${esc(k)}" title="Omitir este aviso" aria-label="Omitir este aviso">${U.icon('check')}</button>`;
+  const omitBtn = (k) => (k.startsWith('review-done:')
+    // En «Seguimientos y revisiones» el ✓ marca la revisión como hecha (queda apuntada en su ficha) y quita el aviso.
+    ? `<button type="button" class="alert-omit" data-action="complete-review" data-client="${esc(k.slice(12))}" title="Marcar como hecho" aria-label="Marcar como hecho">${U.icon('check')}</button>`
+    : `<button type="button" class="alert-omit" data-action="alert-omit" data-value="${esc(k)}" title="Omitir este aviso" aria-label="Omitir este aviso">${U.icon('check')}</button>`);
 
   function computeAlerts() {
     const pay = [];
@@ -3747,7 +3749,7 @@
         `Nadie tiene que pagar en los próximos ${Store.REMIND_DAYS} días`, payAlerts.map((a) => a.key)),
       section('revisiones', 'Seguimientos y revisiones', reviewAlerts.length, '',
         `<ul class="list task-list">${reviewAlerts.map((a) => reviewItem(a.c, a.ri)).join('')}</ul>`,
-        `Nada en los próximos ${Store.REVIEW_NOTICE} días`, reviewAlerts.map((a) => `revision:${a.c.id}:${a.ri.date}`)),
+        `Nada en los próximos ${Store.REVIEW_NOTICE} días`, reviewAlerts.map((a) => `review-done:${a.c.id}`)),
       section('sin-rutina', 'Sin rutina', routineGapAlerts.length, '',
         `<ul class="list">${routineGapAlerts.map((a) => planItem(a.c, 'rutina', a.gaps.routineEmpty ? 'Tiene la rutina sin ejercicios' : 'Todavía no tiene rutina', a.gaps.routineEmpty ? 'Completar rutina' : 'Crear rutina')).join('')}</ul>`,
         'Todos tienen rutina', routineGapAlerts.map((a) => `sin-rutina:${a.c.id}`)),
