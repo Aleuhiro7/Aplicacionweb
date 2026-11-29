@@ -19,13 +19,10 @@
   /* En casa NO se aplica el método: cada ejercicio lleva su pauta sencilla (un rango de repeticiones o de segundos)
    * y descansos más cortos: 1:30 min en pierna y espalda/pecho, 1 min en brazos, hombros, gemelos y abdomen. */
   function homeReps(r) {
-    const t = String(r || '');
-    if (/\d\s*(s|m)\b/.test(t) || / s |seg|m \(/.test(t)) return t.replace(/\s*\([^)]*\)/g, '').trim();
-    const n = (t.match(/\d+/g) || []).map(Number);
-    if (!n.length) return t;
-    return `${Math.min(...n)}–${Math.max(...n)} repeticiones`;
+    const t = String(r || '').replace(/\s*\([^)]*\)/g, '').trim();
+    return /^\d+\s*–\s*\d+$/.test(t) ? `${t} repeticiones` : t;
   }
-  const homeRest = (group) => (['Bíceps', 'Tríceps', 'Hombros', 'Gemelos', 'Core / Abdomen', 'Antebrazo'].includes(group) ? '1 min' : '1:30 min');
+  const homeRest = (group) => (['Bíceps', 'Tríceps', 'Hombros', 'Gemelos', 'Core / Abdomen', 'Antebrazo', 'Equilibrio'].includes(group) ? '1 min' : '1:30 min');
   /** Añade los ejercicios de un patrón (comparten grupo, patrón, descanso y tempo). */
   function pattern(group, prefix, name, { rest = '', tempo = '', place = 'gimnasio' } = {}, exercises) {
     let k = 0; // los ejercicios con id propio (extra.id) no cambian la numeración de los demás
@@ -584,189 +581,120 @@
   list.forEach((e) => { if (IMAGES[e.id]) e.img = IMAGES[e.id]; });
 
 
-  /* ======================= EN CASA · CON TU PROPIO PESO ======================= */
+  /* ======================= EN CASA · CON TU PROPIO PESO (personas mayores) =======================
+   * Pensado para personas mayores: movimientos seguros, con apoyo (silla firme, pared o encimera), fuerza para el día a
+   * día (levantarse, subir escalones, cargar la compra) y equilibrio. Movimientos lentos y controlados, respirando. */
   const PC = { place: 'casa-pc' };
-  const C = (a, b, c) => CERCA(a, b, c);
-  pattern('Pecho', 'cpc-pec-p1', 'Patrón 1 · Flexiones (empuje horizontal)', PC, [
-    ['Flexiones', 'Peso corporal', '3', C(15, 12, 10), 'Manos algo más abiertas que los hombros y cuerpo recto de la cabeza a los talones. Baja hasta rozar el suelo con el pecho.'],
-    ['Flexiones con pausa abajo', 'Peso corporal', '3', C(12, 10, 8), 'Aguanta 2 segundos con el pecho a un dedo del suelo y sube fuerte. Más tensión sin necesidad de peso.'],
-    ['Flexiones con agarre ancho', 'Peso corporal', '3', C(15, 12, 10), 'Manos bien abiertas para cargar más el pecho. Codos a unos 45° del cuerpo.'],
-    ['Flexiones arquero', 'Peso corporal', '3', C(10, 8, 6), 'Un brazo hace el trabajo y el otro queda estirado hacia el lado. Para cuando las flexiones normales se quedan cortas.'],
+  const R = (a, b) => `${a}–${b} (Casi-Fallo)`;
+  pattern('Pecho', 'mpc-pec-p1', 'Patrón 1 · Empuje de pecho', PC, [
+    ['Flexiones en la pared', 'Pared', '3', R(10, 15), 'De pie a un paso largo de la pared, manos a la altura del pecho. Dobla los codos acercando el pecho a la pared y empuja para volver. Cuanto más lejos los pies, más cuesta.'],
+    ['Flexiones inclinadas en la encimera', 'Encimera o mesa firme', '3', R(10, 15), 'Igual que en la pared pero con las manos en una encimera: un poco más exigente. Cuerpo recto, sin hundir la cadera.'],
+    ['Presión de palmas (isométrico)', 'Peso corporal', '3', '15–20 s (Casi-Fallo)', 'Sentado, junta las palmas delante del pecho y apriétalas con fuerza 15–20 segundos sin dejar de respirar.'],
   ]);
-  pattern('Pecho', 'cpc-pec-p2', 'Patrón 2 · Flexiones inclinadas y declinadas', PC, [
-    ['Flexiones declinadas (pies elevados)', 'Silla o sofá', '3', C(12, 10, 8), 'Pies sobre una silla o el sofá: el peso se va al pecho alto y al hombro.'],
-    ['Flexiones inclinadas (manos en mesa)', 'Mesa o encimera', '3', C(20, 15, 12), 'Manos en una superficie alta. Más fáciles: perfectas para empezar o para terminar al fallo.'],
+  pattern('Espalda', 'mpc-esp-p1', 'Patrón 1 · Espalda y postura', PC, [
+    ['Juntar escápulas sentado', 'Silla', '3', R(12, 15), 'Sentado y erguido, lleva los hombros hacia atrás y abajo juntando las escápulas. Aguanta 2 s y suelta. Mejora la postura.'],
+    ['Remo con toalla en la puerta (suave)', 'Toalla y puerta cerrada', '3', R(10, 15), 'Pasa una toalla por el pomo de una puerta bien cerrada, pies cerca de la puerta y cuerpo apenas inclinado hacia atrás: tira de ti doblando los codos.'],
+    ['Extensión de espalda sentado', 'Silla', '3', R(10, 12), 'Sentado en el borde de la silla, manos en el pecho: inclínate un poco hacia delante con la espalda recta y vuelve a estirarte del todo.'],
   ]);
-  pattern('Pecho', 'cpc-pec-p3', 'Patrón 3 · Aperturas y excéntricas', PC, [
-    ['Aperturas deslizantes en el suelo', 'Toallas o discos deslizantes', '3', C(12, 10, 8), 'En posición de flexión, con una toalla bajo cada mano, abre los brazos despacio y júntalos apretando el pecho.'],
-    ['Flexiones excéntricas lentas', 'Peso corporal', '3', C(8, 6, 5), 'Baja en 5 segundos y sube como puedas (de rodillas si hace falta). Mucha tensión con pocas repeticiones.'],
+  pattern('Hombros', 'mpc-hom-p1', 'Patrón 1 · Hombros sin peso', PC, [
+    ['Elevación de brazos por encima de la cabeza', 'Silla', '3', R(10, 15), 'Sentado y erguido, sube los dos brazos por delante hasta arriba y bájalos despacio. Solo hasta donde no moleste.'],
+    ['Elevación lateral de brazos', 'Peso corporal', '3', R(10, 15), 'Sentado o de pie, sube los brazos hacia los lados hasta la altura de los hombros y baja despacio.'],
+    ['Círculos de hombros', 'Peso corporal', '2', R(10, 15), 'Dibuja círculos con los hombros hacia atrás y luego hacia delante. Para calentar y soltar la zona.'],
   ]);
-  pattern('Espalda', 'cpc-esp-p1', 'Patrón 1 · Dominadas (tracción vertical)', PC, [
-    ['Dominadas', 'Barra de dominadas', '3', C(10, 8, 6), 'Agarre algo más abierto que los hombros. Sube hasta pasar la barbilla y baja hasta estirar los brazos.'],
-    ['Dominadas negativas', 'Barra de dominadas', '3', C(6, 5, 4), 'Sube con un salto o una silla y baja muy despacio (4–5 s). Para llegar a hacer dominadas completas.'],
-    ['Dominadas neutras', 'Barra de dominadas', '3', C(10, 8, 6), 'Palmas enfrentadas. Más cómodo para hombros y codos.'],
+  pattern('Bíceps', 'mpc-bic-p1', 'Patrón 1 · Bíceps sin peso', PC, [
+    ['Curl de bíceps con toalla', 'Toalla', '3', '10–15 s por altura (Casi-Fallo)', 'Sentado, pisa el centro de una toalla y tira hacia arriba doblando los codos: aguanta la fuerza unos segundos en tres alturas.'],
+    ['Curl con botellas de agua', 'Dos botellas o bricks', '3', R(12, 15), 'Si aún no tienes mancuernas: una botella de agua llena en cada mano, codos pegados al cuerpo, sube y baja despacio.'],
   ]);
-  pattern('Espalda', 'cpc-esp-p2', 'Patrón 2 · Remo con tu peso (tracción horizontal)', PC, [
-    ['Remo invertido bajo una mesa', 'Mesa resistente', '3', C(15, 12, 10), 'Túmbate bajo una mesa firme, agárrate al borde y tira del pecho hacia ella con el cuerpo recto. Aprieta las escápulas arriba.'],
-    ['Remo invertido con pies elevados', 'Mesa y silla', '3', C(12, 10, 8), 'Igual que el anterior con los pies en una silla: más difícil.'],
-    ['Remo con toalla en la puerta', 'Toalla y puerta', '3', C(15, 12, 10), 'Pasa una toalla por el pomo de ambos lados de una puerta cerrada, inclínate hacia atrás y tira de ti. Cuanto más inclinado, más duro.'],
+  pattern('Tríceps', 'mpc-tri-p1', 'Patrón 1 · Tríceps sin peso', PC, [
+    ['Empuje desde los brazos de la silla', 'Silla con reposabrazos', '3', R(8, 12), 'Sentado en una silla firme con brazos, apoya las manos en los reposabrazos y empuja para despegar un poco el cuerpo del asiento. Baja despacio. Ayúdate con las piernas lo que haga falta.'],
+    ['Flexiones en la pared con codos pegados', 'Pared', '3', R(10, 15), 'Como la flexión en la pared pero con las manos juntas y los codos rozando el cuerpo: trabajan más los tríceps.'],
   ]);
-  pattern('Espalda', 'cpc-esp-p3', 'Patrón 3 · Espalda alta y zona lumbar', PC, [
-    ['Elevaciones Y-T-W tumbado boca abajo', 'Peso corporal', '3', C(12, 10, 8), 'Boca abajo, sube los brazos formando una Y, luego una T y luego una W, aguantando 1 s arriba en cada una.'],
-    ['Superman', 'Peso corporal', '3', C(15, 12, 10), 'Boca abajo, levanta a la vez brazos y piernas y aguanta 2 s. Fortalece la zona lumbar.'],
+  pattern('Cuádriceps', 'mpc-cua-p1', 'Patrón 1 · Levantarse de la silla', PC, [
+    ['Sentarse y levantarse de la silla', 'Silla firme', '3', R(8, 12), 'Sentado en el borde, pies separados y algo atrás: levántate sin usar las manos si puedes (si no, apóyalas en los muslos) y siéntate muy despacio. El ejercicio más útil para el día a día.'],
+    ['Sentadilla con apoyo en la encimera', 'Encimera o respaldo de silla', '3', R(10, 15), 'Agarrado a una encimera, baja como si fueras a sentarte hasta donde puedas con comodidad y sube.'],
+    ['Extensión de rodilla sentado', 'Silla', '3', R(10, 15), 'Sentado y erguido, estira una pierna del todo, aguanta 2 s arriba y bájala despacio. Luego la otra.'],
   ]);
-  pattern('Hombros', 'cpc-hom-p1', 'Patrón 1 · Flexiones pica (empuje vertical)', PC, [
-    ['Flexiones pica', 'Peso corporal', '3', C(12, 10, 8), 'Cadera alta, cuerpo en V invertida. Baja la cabeza entre las manos y empuja hacia arriba.'],
-    ['Flexiones pica con pies elevados', 'Silla o sofá', '3', C(10, 8, 6), 'Pies sobre una silla para cargar más el hombro.'],
-    ['Flexiones en pino contra la pared', 'Pared', '3', C(8, 6, 4), 'Haz el pino con los pies apoyados en la pared y baja la cabeza hacia el suelo. Avanzado.'],
+  pattern('Cuádriceps', 'mpc-cua-p2', 'Patrón 2 · Escalones', PC, [
+    ['Subir un escalón con apoyo', 'Escalón y barandilla', '3', R(8, 12), 'Agarrado a la barandilla, sube un escalón con una pierna y baja despacio. Cambia de pierna.'],
+    ['Marcha en el sitio levantando rodillas', 'Silla para apoyarse', '3', '30–45 s (Casi-Fallo)', 'De pie junto a una silla, camina en el sitio subiendo las rodillas a buena altura.'],
   ]);
-  pattern('Hombros', 'cpc-hom-p2', 'Patrón 2 · Deltoides lateral y posterior', PC, [
-    ['Elevaciones en Y boca abajo', 'Peso corporal', '3', C(15, 12, 10), 'Tumbado boca abajo, brazos en Y con los pulgares hacia arriba: sube y aguanta 2 s.'],
-    ['Elevaciones en T boca abajo', 'Peso corporal', '3', C(15, 12, 10), 'Brazos en cruz, sube abriendo el pecho. Trabaja el hombro posterior.'],
-    ['Remo a la cara bajo una mesa', 'Mesa resistente', '3', C(15, 12, 10), 'Como el remo invertido pero tirando hacia la frente con los codos altos.'],
+  pattern('Isquiotibiales', 'mpc-isq-p1', 'Patrón 1 · Parte de atrás del muslo', PC, [
+    ['Flexión de rodilla de pie con apoyo', 'Respaldo de silla', '3', R(10, 15), 'Agarrado al respaldo de una silla, lleva el talón hacia el glúteo doblando la rodilla y baja despacio. Luego la otra pierna.'],
+    ['Puente de glúteo', 'Peso corporal', '3', R(10, 15), 'Tumbado boca arriba con las rodillas dobladas: sube la cadera apretando los glúteos, aguanta 2 s y baja. Si cuesta tumbarse, hazlo en la cama.'],
   ]);
-  pattern('Bíceps', 'cpc-bic-p1', 'Patrón 1 · Bíceps con tu peso', PC, [
-    ['Dominadas supinas agarre cerrado', 'Barra de dominadas', '3', C(10, 8, 6), 'Palmas hacia ti y manos juntas: carga mucho el bíceps.'],
-    ['Remo invertido supino bajo una mesa', 'Mesa resistente', '3', C(15, 12, 10), 'Agarre con las palmas hacia ti y codos pegados al cuerpo.'],
-    ['Curl con toalla (isométrico)', 'Toalla', '3', C(10, 8, 6), 'Pisa el centro de una toalla y tira hacia arriba con todas tus fuerzas 10 s en varias alturas del recorrido.'],
+  pattern('Glúteos', 'mpc-glu-p1', 'Patrón 1 · Glúteos con apoyo', PC, [
+    ['Elevación de pierna hacia atrás con apoyo', 'Respaldo de silla', '3', R(10, 15), 'Agarrado a la silla y con el cuerpo recto, lleva una pierna estirada hacia atrás sin arquear la espalda.'],
+    ['Elevación lateral de pierna con apoyo', 'Respaldo de silla', '3', R(10, 15), 'Agarrado a la silla, separa una pierna hacia el lado con la punta mirando al frente y bájala despacio. Glúteo medio: ayuda al equilibrio.'],
+    ['Puente de glúteo con pausa', 'Peso corporal', '3', R(10, 12), 'Como el puente, aguantando 3–5 s arriba en cada repetición.'],
   ]);
-  pattern('Tríceps', 'cpc-tri-p1', 'Patrón 1 · Tríceps con tu peso', PC, [
-    ['Fondos en silla', 'Silla o banco', '3', C(15, 12, 10), 'Manos en el borde de una silla firme, pies en el suelo. Baja hasta 90° de codo y sube.'],
-    ['Fondos en silla con pies elevados', 'Dos sillas', '3', C(12, 10, 8), 'Pies sobre otra silla: más peso para los tríceps.'],
-    ['Flexiones diamante', 'Peso corporal', '3', C(12, 10, 8), 'Manos juntas formando un rombo bajo el pecho. Codos pegados al cuerpo.'],
-    ['Extensión de tríceps en mesa', 'Mesa o encimera', '3', C(12, 10, 8), 'Manos en el borde de una mesa y cuerpo inclinado: dobla solo los codos llevando la frente hacia las manos y estira.'],
+  pattern('Gemelos', 'mpc-gem-p1', 'Patrón 1 · Tobillos y gemelos', PC, [
+    ['Ponerse de puntillas con apoyo', 'Respaldo de silla', '3', R(10, 15), 'Agarrado a la silla, sube de puntillas lo más alto que puedas, aguanta 1 s y baja despacio.'],
+    ['Elevación de puntas de los pies', 'Respaldo de silla', '3', R(10, 15), 'Agarrado a la silla, apoya los talones y sube las puntas de los pies. Fortalece el tobillo y ayuda a no tropezar.'],
   ]);
-  pattern('Cuádriceps', 'cpc-cua-p1', 'Patrón 1 · Sentadillas', PC, [
-    ['Sentadilla con pausa', 'Peso corporal', '3', C(20, 15, 12), 'Baja profundo, aguanta 2 s abajo y sube. La pausa hace que cueste más sin peso.'],
-    ['Sentadilla búlgara', 'Silla o sofá', '3', C(12, 10, 8), 'Pie de atrás sobre el sofá o una silla. Baja recto; la pierna de delante hace el trabajo.'],
-    ['Sentadilla a una pierna asistida', 'Marco de una puerta', '3', C(8, 6, 5), 'Agarrado al marco de una puerta, baja con una sola pierna lo más profundo que puedas.'],
+  pattern('Core / Abdomen', 'mpc-abd-p1', 'Patrón 1 · Abdomen seguro', PC, [
+    ['Apretar el abdomen sentado', 'Silla', '3', '10 × 5 s (Casi-Fallo)', 'Sentado y erguido, mete el ombligo hacia dentro y aprieta el abdomen 5 s sin aguantar la respiración. Suelta y repite.'],
+    ['Plancha en la encimera', 'Encimera o mesa firme', '3', '15–30 s (Casi-Fallo)', 'Antebrazos en una encimera y pies atrás, cuerpo recto como una tabla. Mucho más suave que en el suelo.'],
+    ['Pájaro-perro en cuadrupedia', 'Esterilla', '3', R(8, 12), 'A cuatro patas, estira a la vez un brazo y la pierna contraria sin mover la cadera. Si cuesta, solo la pierna.'],
   ]);
-  pattern('Cuádriceps', 'cpc-cua-p2', 'Patrón 2 · Zancadas y subidas', PC, [
-    ['Zancadas hacia atrás', 'Peso corporal', '3', C(12, 10, 8), 'Paso largo hacia atrás hasta que la rodilla casi toque el suelo. Alterna piernas.'],
-    ['Subidas a la silla (step-up)', 'Silla firme', '3', C(12, 10, 8), 'Sube a una silla empujando con la pierna de arriba, sin impulsarte con la de abajo.'],
+  pattern('Equilibrio', 'mpc-equ-p1', 'Patrón 1 · Equilibrio', PC, [
+    ['Equilibrio sobre un pie con apoyo', 'Respaldo de silla', '3', '10–30 s por pierna (Casi-Fallo)', 'Junto a una silla y agarrado con una mano (o con un dedo), levanta un pie y aguanta. Cuando sea fácil, suelta la mano.'],
+    ['Caminar talón con punta', 'Pasillo o pared', '3', '10–20 pasos (Casi-Fallo)', 'Camina en línea recta poniendo el talón justo delante de la punta del otro pie, cerca de una pared por si hace falta apoyarse.'],
+    ['Pasos laterales', 'Encimera o pared', '3', '10–15 pasos por lado (Casi-Fallo)', 'De lado, da pasos cortos hacia un lado y luego hacia el otro, con la espalda recta.'],
   ]);
-  pattern('Cuádriceps', 'cpc-cua-p3', 'Patrón 3 · Aislamiento y finisher', PC, [
-    ['Sentadilla isométrica en la pared', 'Pared', '3', '45–60 s (Casi-Fallo)', 'Espalda en la pared y rodillas a 90°. Aguanta hasta que no puedas más.'],
-    ['Sissy squat asistida', 'Marco de una puerta', '3', C(12, 10, 8), 'Agarrado a la puerta, ponte de puntillas y lleva las rodillas hacia delante echando el cuerpo atrás. Aísla el cuádriceps.'],
-  ]);
-  pattern('Isquiotibiales', 'cpc-isq-p1', 'Patrón 1 · Isquios con tu peso', PC, [
-    ['Curl nórdico asistido', 'Sofá o cama', '3', C(6, 5, 4), 'De rodillas con los talones sujetos bajo el sofá, déjate caer hacia delante lo más despacio que puedas. Ayúdate de las manos para subir.'],
-    ['Curl femoral deslizante en el suelo', 'Toallas o calcetines', '3', C(12, 10, 8), 'Boca arriba con la cadera alta y los talones sobre una toalla: acerca los talones al culo y vuelve despacio.'],
-    ['Peso muerto a una pierna', 'Peso corporal', '3', C(12, 10, 8), 'De pie sobre una pierna, inclínate hacia delante con la espalda recta hasta notar el estiramiento detrás del muslo.'],
-  ]);
-  pattern('Isquiotibiales', 'cpc-isq-p2', 'Patrón 2 · Puentes de isquios', PC, [
-    ['Puente de isquios con talones en la silla', 'Silla', '3', C(15, 12, 10), 'Boca arriba, talones sobre una silla y rodillas casi estiradas: sube la cadera apretando.'],
-  ]);
-  pattern('Glúteos', 'cpc-glu-p1', 'Patrón 1 · Empuje de cadera', PC, [
-    ['Hip thrust a una pierna en el sofá', 'Sofá', '3', C(15, 12, 10), 'Espalda alta apoyada en el sofá, un pie en el suelo: sube la cadera hasta quedar recto y aprieta 1 s.'],
-    ['Puente de glúteo a una pierna', 'Peso corporal', '3', C(15, 12, 10), 'Tumbado boca arriba con una pierna estirada: sube la cadera con la otra.'],
-  ]);
-  pattern('Glúteos', 'cpc-glu-p2', 'Patrón 2 · Glúteo en aislamiento', PC, [
-    ['Patada de glúteo en cuadrupedia', 'Peso corporal', '3', C(20, 15, 12), 'A cuatro patas, lleva el talón hacia el techo con la rodilla doblada sin arquear la espalda.'],
-    ['Abducción de cadera tumbado de lado', 'Peso corporal', '3', C(20, 15, 12), 'Tumbado de lado, sube la pierna de arriba un poco hacia atrás. Glúteo medio.'],
-    ['Sentadilla búlgara con énfasis glúteo', 'Silla o sofá', '3', C(12, 10, 8), 'Paso largo e inclina el cuerpo hacia delante para cargar el glúteo.'],
-  ]);
-  pattern('Gemelos', 'cpc-gem-p1', 'Patrón 1 · Gemelos con tu peso', PC, [
-    ['Elevación de talones a una pierna en escalón', 'Escalón', '3', C(20, 15, 12), 'Puntera en el borde de un escalón: baja el talón todo lo que puedas y sube del todo. Agárrate para no perder el equilibrio.'],
-    ['Elevación de talones con pausa', 'Escalón', '3', C(20, 15, 12), 'Con las dos piernas y 2 s de pausa arriba y abajo.'],
-  ]);
-  pattern('Core / Abdomen', 'cpc-abd-p1', 'Patrón 1 · Abdomen', PC, [
-    ['Plancha', 'Peso corporal', '3', '45–60 s (Casi-Fallo)', 'Antebrazos en el suelo y cuerpo recto. Aprieta abdomen y glúteos.'],
-    ['Plancha lateral', 'Peso corporal', '3', '30–45 s por lado (Casi-Fallo)', 'De lado sobre un antebrazo con la cadera alta.'],
-    ['Elevación de piernas tumbado', 'Peso corporal', '3', C(15, 12, 10), 'Boca arriba, sube las piernas estiradas sin despegar la zona lumbar.'],
-    ['Crunch abdominal', 'Peso corporal', '3', C(20, 15, 12), 'Despega solo los hombros del suelo apretando el abdomen.'],
-    ['Dead bug', 'Peso corporal', '3', C(12, 10, 8), 'Boca arriba, estira a la vez el brazo y la pierna contrarios sin despegar la espalda.'],
-    ['Elevaciones de rodillas colgado', 'Barra de dominadas', '3', C(15, 12, 10), 'Colgado de la barra, sube las rodillas al pecho sin balancearte.'],
+  pattern('Antebrazo', 'mpc-ant-p1', 'Patrón 1 · Fuerza de agarre', PC, [
+    ['Apretar una pelota', 'Pelota blanda o toalla enrollada', '3', R(10, 15), 'Aprieta una pelota blanda con fuerza 3–5 s y suelta despacio. Fuerza de agarre para el día a día (abrir botes, llevar bolsas).'],
   ]);
 
-  /* ======================= EN CASA · CON MANCUERNAS ======================= */
+  /* ======================= EN CASA · CON MANCUERNAS (personas mayores) =======================
+   * Mancuernas ligeras (1–5 kg). La mayoría, sentado en una silla firme o con apoyo. */
   const MC = { place: 'casa-mc' };
-  pattern('Pecho', 'cmc-pec-p1', 'Patrón 1 · Press con mancuernas', MC, [
-    ['Press con mancuernas en el suelo', 'Mancuernas', '3', STD(12, 10, 8), 'Tumbado en el suelo, baja hasta que los codos toquen el suelo y empuja. Protege el hombro.'],
-    ['Press con mancuernas en banco o silla', 'Mancuernas y banco', '3', STD(12, 10, 8), 'Si tienes banco (o una silla firme para la espalda alta), más recorrido que en el suelo.'],
-    ['Press con mancuernas agarre neutro', 'Mancuernas', '3', STD(12, 10, 8), 'Palmas enfrentadas: más cómodo para los hombros.'],
+  pattern('Pecho', 'mmc-pec-p1', 'Patrón 1 · Pecho con mancuernas', MC, [
+    ['Press de pecho con mancuernas tumbado', 'Mancuernas', '3', R(10, 15), 'Tumbado en la cama o en una esterilla, rodillas dobladas: empuja las mancuernas hacia arriba y bájalas despacio hasta que los codos toquen.'],
+    ['Aperturas con mancuernas tumbado', 'Mancuernas', '3', R(10, 15), 'Tumbado, brazos arriba con los codos algo doblados: ábrelos despacio hacia los lados y júntalos.'],
   ]);
-  pattern('Pecho', 'cmc-pec-p2', 'Patrón 2 · Pecho alto', MC, [
-    ['Press inclinado con mancuernas', 'Mancuernas y banco inclinado', '3', STD(12, 10, 8), 'Respaldo inclinado (banco o cojines). Baja hasta la altura del pecho.'],
-    ['Flexiones con mochila', 'Mochila con peso', '3', C(12, 10, 8), 'Flexiones con una mochila cargada en la espalda para progresar.'],
+  pattern('Espalda', 'mmc-esp-p1', 'Patrón 1 · Remo', MC, [
+    ['Remo con mancuerna apoyado en la silla', 'Mancuerna y silla', '3', R(10, 15), 'Una mano en el respaldo de la silla y el cuerpo algo inclinado con la espalda recta: tira de la mancuerna hacia la cintura.'],
+    ['Remo sentado con dos mancuernas', 'Mancuernas y silla', '3', R(10, 15), 'Sentado en el borde de la silla, inclínate un poco hacia delante con la espalda recta y tira de las dos mancuernas hacia ti.'],
+    ['Encogimientos de hombros', 'Mancuernas', '3', R(12, 15), 'Sentado o de pie, sube los hombros hacia las orejas, aguanta 2 s y bájalos.'],
   ]);
-  pattern('Pecho', 'cmc-pec-p3', 'Patrón 3 · Aperturas', MC, [
-    ['Aperturas con mancuernas en el suelo', 'Mancuernas', '3', C(15, 12, 10), 'Codos un poco doblados; abre hasta que los codos rocen el suelo y junta arriba apretando el pecho.'],
-    ['Pullover con mancuerna', 'Mancuerna', '3', C(15, 12, 10), 'Tumbado, sujeta una mancuerna con las dos manos y llévala detrás de la cabeza con los brazos casi estirados.'],
+  pattern('Hombros', 'mmc-hom-p1', 'Patrón 1 · Hombros sentado', MC, [
+    ['Press de hombros sentado', 'Mancuernas y silla', '3', R(10, 12), 'Sentado y erguido, empuja las mancuernas desde los hombros hacia arriba y bájalas despacio. Solo hasta donde no moleste.'],
+    ['Elevación lateral sentado', 'Mancuernas y silla', '3', R(10, 15), 'Sentado, sube los brazos hacia los lados hasta la altura de los hombros, con los codos algo doblados.'],
+    ['Elevación frontal sentado', 'Mancuernas y silla', '3', R(10, 15), 'Sentado, sube los brazos por delante hasta la altura de los hombros y baja despacio.'],
   ]);
-  pattern('Espalda', 'cmc-esp-p1', 'Patrón 1 · Remo pesado', MC, [
-    ['Remo con mancuerna a una mano', 'Mancuerna y silla', '3', STD(12, 10, 8), 'Rodilla y mano en una silla o el sofá, espalda recta: tira de la mancuerna hacia la cadera.'],
-    ['Remo con dos mancuernas inclinado', 'Mancuernas', '3', STD(12, 10, 8), 'De pie, torso inclinado y espalda recta: tira de las dos a la vez hacia la cintura.'],
+  pattern('Bíceps', 'mmc-bic-p1', 'Patrón 1 · Curl', MC, [
+    ['Curl de bíceps sentado', 'Mancuernas y silla', '3', R(10, 15), 'Sentado y erguido, codos pegados al cuerpo: sube las mancuernas doblando los codos y bájalas despacio.'],
+    ['Curl martillo sentado', 'Mancuernas y silla', '3', R(10, 15), 'Igual, con las palmas mirándose. Trabaja también el antebrazo.'],
   ]);
-  pattern('Espalda', 'cmc-esp-p2', 'Patrón 2 · Dorsal y espalda alta', MC, [
-    ['Remo renegado', 'Mancuernas', '3', C(10, 8, 6), 'En posición de flexión sobre las mancuernas, rema con una y luego con la otra sin girar la cadera.'],
-    ['Pullover con mancuerna para dorsal', 'Mancuerna', '3', C(15, 12, 10), 'Igual que el pullover pero pensando en tirar con la espalda al subir.'],
-    ['Encogimientos con mancuernas', 'Mancuernas', '3', C(15, 12, 10), 'Sube los hombros hacia las orejas y aguanta 2 s. Trapecio.'],
+  pattern('Tríceps', 'mmc-tri-p1', 'Patrón 1 · Tríceps', MC, [
+    ['Extensión de tríceps sentado', 'Mancuerna y silla', '3', R(10, 15), 'Sentado, sujeta una mancuerna con las dos manos por encima de la cabeza y bájala por detrás doblando los codos. Sube despacio.'],
+    ['Patada de tríceps con apoyo', 'Mancuerna y silla', '3', R(10, 15), 'Una mano en la silla y el cuerpo algo inclinado: con el codo pegado al cuerpo, estira el brazo hacia atrás.'],
   ]);
-  pattern('Hombros', 'cmc-hom-p1', 'Patrón 1 · Press de hombro', MC, [
-    ['Press militar con mancuernas', 'Mancuernas', '3', STD(12, 10, 8), 'Sentado o de pie, empuja las mancuernas por encima de la cabeza sin arquear la espalda.'],
-    ['Press Arnold', 'Mancuernas', '3', STD(12, 10, 8), 'Empieza con las palmas hacia ti y gíralas mientras subes.'],
+  pattern('Cuádriceps', 'mmc-cua-p1', 'Patrón 1 · Piernas con mancuernas', MC, [
+    ['Levantarse de la silla con mancuernas', 'Mancuernas y silla firme', '3', R(8, 12), 'Como sentarse y levantarse, con una mancuerna ligera en cada mano colgando a los lados.'],
+    ['Sentadilla a la silla con mancuerna', 'Mancuerna y silla', '3', R(8, 12), 'Mancuerna pegada al pecho: baja despacio hasta rozar la silla con el glúteo y vuelve a subir sin sentarte del todo.'],
+    ['Subir un escalón con mancuernas', 'Mancuernas y escalón', '3', R(8, 12), 'Con una mancuerna ligera en una mano y agarrado a la barandilla con la otra: sube el escalón y baja despacio.'],
   ]);
-  pattern('Hombros', 'cmc-hom-p2', 'Patrón 2 · Deltoides lateral', MC, [
-    ['Elevaciones laterales con mancuernas', 'Mancuernas', '3', STD(15, 12, 10), 'Sube los brazos hacia los lados hasta la altura de los hombros, con el codo un poco doblado.'],
-    ['Elevación lateral inclinado apoyado', 'Mancuerna', '3', C(15, 12, 10), 'Agárrate a una puerta y déjate caer hacia el lado contrario: más tensión abajo.'],
+  pattern('Isquiotibiales', 'mmc-isq-p1', 'Patrón 1 · Bisagra de cadera', MC, [
+    ['Peso muerto rumano suave con mancuernas', 'Mancuernas', '3', R(10, 12), 'De pie, rodillas un poco dobladas: lleva la cadera atrás bajando las mancuernas pegadas a las piernas hasta media pierna, con la espalda recta, y sube.'],
   ]);
-  pattern('Hombros', 'cmc-hom-p3', 'Patrón 3 · Deltoides posterior', MC, [
-    ['Pájaros con mancuernas', 'Mancuernas', '3', STD(15, 12, 10), 'Torso casi paralelo al suelo: abre los brazos hacia los lados sin juntar las escápulas.'],
+  pattern('Glúteos', 'mmc-glu-p1', 'Patrón 1 · Glúteos', MC, [
+    ['Puente de glúteo con mancuerna', 'Mancuerna', '3', R(10, 15), 'Tumbado con las rodillas dobladas y una mancuerna sobre la cadera: sube apretando los glúteos y baja despacio.'],
+    ['Elevación lateral de pierna con apoyo', 'Respaldo de silla', '3', R(10, 15), 'Agarrado a la silla, separa una pierna hacia el lado y bájala despacio.'],
   ]);
-  pattern('Bíceps', 'cmc-bic-p1', 'Patrón 1 · Curl pesado', MC, [
-    ['Curl alterno con mancuernas', 'Mancuernas', '3', STD(12, 10, 8), 'Sube girando la muñeca hacia fuera y baja despacio. Sin balancear el cuerpo.'],
-    ['Curl martillo', 'Mancuernas', '3', STD(12, 10, 8), 'Palmas enfrentadas todo el recorrido: bíceps y antebrazo.'],
+  pattern('Gemelos', 'mmc-gem-p1', 'Patrón 1 · Gemelos', MC, [
+    ['Ponerse de puntillas con mancuerna y apoyo', 'Mancuerna y silla', '3', R(10, 15), 'Una mano en el respaldo y la mancuerna en la otra: sube de puntillas y baja despacio.'],
   ]);
-  pattern('Bíceps', 'cmc-bic-p2', 'Patrón 2 · Curl aislado', MC, [
-    ['Curl concentrado', 'Mancuerna', '3', C(12, 10, 8), 'Sentado, codo apoyado en el muslo: sube despacio y aprieta arriba.'],
-    ['Curl inclinado con mancuernas', 'Mancuernas y respaldo', '3', C(12, 10, 8), 'Recostado en un respaldo inclinado, brazos colgando por detrás del cuerpo: máximo estiramiento.'],
-    ['Curl Zottman', 'Mancuernas', '3', C(12, 10, 8), 'Sube con las palmas hacia arriba y baja con las palmas hacia abajo.'],
+  pattern('Core / Abdomen', 'mmc-abd-p1', 'Patrón 1 · Tronco', MC, [
+    ['Paseo con mancuernas', 'Mancuernas', '3', '20–30 pasos (Casi-Fallo)', 'Camina por casa con una mancuerna en cada mano, hombros atrás y pasos normales. Como llevar las bolsas de la compra.'],
+    ['Inclinación lateral con mancuerna', 'Mancuerna', '3', R(10, 15), 'De pie, mancuerna en una mano: inclínate un poco hacia ese lado y vuelve a ponerte recto con el abdomen apretado.'],
+    ['Giro de tronco sentado con mancuerna', 'Mancuerna y silla', '3', R(10, 15), 'Sentado, mancuerna sujeta con las dos manos delante del pecho: gira el tronco a un lado y al otro, despacio.'],
   ]);
-  pattern('Tríceps', 'cmc-tri-p1', 'Patrón 1 · Tríceps con mancuernas', MC, [
-    ['Extensión de tríceps por encima de la cabeza', 'Mancuerna', '3', STD(12, 10, 8), 'Sujeta una mancuerna con las dos manos detrás de la cabeza y estira los brazos sin abrir los codos.'],
-    ['Press francés con mancuernas en el suelo', 'Mancuernas', '3', STD(12, 10, 8), 'Tumbado, baja las mancuernas junto a la cabeza doblando solo los codos.'],
-    ['Press cerrado con mancuernas', 'Mancuernas', '3', STD(12, 10, 8), 'Press en el suelo con las mancuernas juntas y los codos pegados al cuerpo.'],
-    ['Patada de tríceps', 'Mancuerna', '3', C(15, 12, 10), 'Torso inclinado y codo pegado al cuerpo: estira el brazo hacia atrás y aprieta.'],
-  ]);
-  pattern('Cuádriceps', 'cmc-cua-p1', 'Patrón 1 · Sentadilla con mancuernas', MC, [
-    ['Sentadilla goblet', 'Mancuerna', '3', STD(12, 10, 8), 'Mancuerna pegada al pecho, codos entre las rodillas. Baja profundo con el torso recto.'],
-    ['Sentadilla goblet con talones elevados', 'Mancuerna y libro o disco', '3', C(15, 12, 10), 'Talones sobre un libro gordo: las rodillas avanzan más y el cuádriceps trabaja más.'],
-    ['Sentadilla con mancuernas a los lados', 'Mancuernas', '3', STD(12, 10, 8), 'Una mancuerna en cada mano con los brazos estirados.'],
-  ]);
-  pattern('Cuádriceps', 'cmc-cua-p2', 'Patrón 2 · Unilaterales', MC, [
-    ['Sentadilla búlgara con mancuernas', 'Mancuernas y silla o sofá', '3', C(12, 10, 8), 'Pie de atrás en el sofá, torso erguido y rodilla adelante para cargar el cuádriceps.'],
-    ['Zancadas con mancuernas', 'Mancuernas', '3', C(12, 10, 8), 'Paso adelante o atrás hasta que la rodilla casi toque el suelo.'],
-    ['Step-up con mancuernas', 'Mancuernas y silla', '3', C(12, 10, 8), 'Sube a una silla firme empujando con la pierna de arriba.'],
-  ]);
-  pattern('Isquiotibiales', 'cmc-isq-p1', 'Patrón 1 · Bisagra de cadera', MC, [
-    ['Peso muerto rumano con mancuernas', 'Mancuernas', '3', STD(12, 10, 8), 'Rodillas un poco dobladas, baja las mancuernas pegadas a las piernas echando la cadera atrás hasta notar el estiramiento.'],
-    ['Peso muerto rumano a una pierna', 'Mancuerna', '3', C(12, 10, 8), 'Igual pero sobre una pierna: más trabajo y equilibrio.'],
-  ]);
-  pattern('Isquiotibiales', 'cmc-isq-p2', 'Patrón 2 · Curl femoral', MC, [
-    ['Curl femoral con mancuerna tumbado', 'Mancuerna', '3', C(12, 10, 8), 'Boca abajo, sujeta una mancuerna entre los pies y lleva los talones hacia el culo.'],
-    ['Curl femoral deslizante en el suelo', 'Toallas o calcetines', '3', C(12, 10, 8), 'Boca arriba con la cadera alta y los talones sobre una toalla: acerca los talones al culo.'],
-  ]);
-  pattern('Glúteos', 'cmc-glu-p1', 'Patrón 1 · Empuje de cadera', MC, [
-    ['Hip thrust con mancuerna en el sofá', 'Mancuerna y sofá', '3', STD(12, 10, 8), 'Espalda alta en el sofá y la mancuerna sobre la cadera: sube hasta quedar recto y aprieta 1 s.'],
-    ['Puente de glúteo con mancuerna', 'Mancuerna', '3', C(15, 12, 10), 'Tumbado en el suelo con la mancuerna en la cadera.'],
-  ]);
-  pattern('Glúteos', 'cmc-glu-p2', 'Patrón 2 · Glúteo con mancuernas', MC, [
-    ['Sentadilla sumo con mancuerna', 'Mancuerna', '3', C(15, 12, 10), 'Pies muy abiertos y puntas hacia fuera, mancuerna colgando entre las piernas.'],
-    ['Zancada atrás con déficit', 'Mancuernas y escalón', '3', C(12, 10, 8), 'Pie de delante sobre un escalón para bajar más y estirar el glúteo.'],
-  ]);
-  pattern('Gemelos', 'cmc-gem-p1', 'Patrón 1 · Gemelos con mancuernas', MC, [
-    ['Elevación de talones con mancuerna a una pierna', 'Mancuerna y escalón', '3', C(15, 12, 10), 'Puntera en un escalón y mancuerna en la mano del mismo lado: recorrido completo.'],
-    ['Elevación de talones de pie con mancuernas', 'Mancuernas', '3', C(20, 15, 12), 'Con las dos piernas y una mancuerna en cada mano. Pausa arriba.'],
-  ]);
-  pattern('Core / Abdomen', 'cmc-abd-p1', 'Patrón 1 · Abdomen con mancuerna', MC, [
-    ['Crunch con mancuerna', 'Mancuerna', '3', C(15, 12, 10), 'Mancuerna sobre el pecho: despega los hombros apretando el abdomen.'],
-    ['Leñador con mancuerna', 'Mancuerna', '3', C(12, 10, 8), 'Lleva la mancuerna en diagonal desde la cadera hasta por encima del hombro contrario girando el tronco.'],
-    ['Paseo del granjero', 'Mancuernas', '3', '30–40 m (Casi-Fallo)', 'Mancuernas pesadas, hombros atrás y pasos cortos.'],
-    ['Plancha con remo', 'Mancuernas', '3', C(10, 8, 6), 'En plancha sobre las mancuernas, rema alternando sin mover la cadera.'],
+  pattern('Antebrazo', 'mmc-ant-p1', 'Patrón 1 · Muñecas', MC, [
+    ['Curl de muñeca sentado', 'Mancuerna y silla', '3', R(12, 15), 'Antebrazo apoyado en el muslo y la palma hacia arriba: sube y baja la mancuerna solo con la muñeca.'],
   ]);
 
-  const HOME_IMAGES = { "Flexiones": "Pushups", "Flexiones con pausa abajo": "Pushups", "Flexiones con agarre ancho": "Push-Up_Wide", "Flexiones arquero": "Push-Up_Wide", "Flexiones declinadas (pies elevados)": "Push-Ups_With_Feet_Elevated", "Flexiones inclinadas (manos en mesa)": "Incline_Push-Up", "Flexiones excéntricas lentas": "Pushups", "Dominadas": "Pullups", "Dominadas negativas": "Pullups", "Dominadas neutras": "Pullups", "Remo invertido bajo una mesa": "Inverted_Row", "Remo invertido con pies elevados": "Inverted_Row", "Remo con toalla en la puerta": "Inverted_Row_with_Straps", "Superman": "Superman", "Flexiones en pino contra la pared": "Handstand_Push-Ups", "Remo a la cara bajo una mesa": "Inverted_Row", "Dominadas supinas agarre cerrado": "Chin-Up", "Remo invertido supino bajo una mesa": "Inverted_Row", "Fondos en silla": "Bench_Dips", "Fondos en silla con pies elevados": "Bench_Dips", "Flexiones diamante": "Push-Ups_-_Close_Triceps_Position", "Extensión de tríceps en mesa": "Body_Tricep_Press", "Sentadilla con pausa": "Bodyweight_Squat", "Sentadilla búlgara": "Split_Squats", "Zancadas hacia atrás": "Bodyweight_Walking_Lunge", "Subidas a la silla (step-up)": "Step-up_with_Knee_Raise", "Curl nórdico asistido": "Natural_Glute_Ham_Raise", "Puente de isquios con talones en la silla": "Butt_Lift_Bridge", "Hip thrust a una pierna en el sofá": "Single_Leg_Glute_Bridge", "Puente de glúteo a una pierna": "Single_Leg_Glute_Bridge", "Patada de glúteo en cuadrupedia": "Glute_Kickback", "Abducción de cadera tumbado de lado": "Side_Leg_Raises", "Sentadilla búlgara con énfasis glúteo": "Split_Squats", "Plancha": "Plank", "Plancha lateral": "Side_Bridge", "Elevación de piernas tumbado": "Flat_Bench_Lying_Leg_Raise", "Crunch abdominal": "Crunches", "Dead bug": "Dead_Bug", "Elevaciones de rodillas colgado": "Hanging_Leg_Raise", "Press con mancuernas en el suelo": "Dumbbell_Floor_Press", "Press con mancuernas en banco o silla": "Dumbbell_Bench_Press", "Press con mancuernas agarre neutro": "Dumbbell_Bench_Press_with_Neutral_Grip", "Press inclinado con mancuernas": "Incline_Dumbbell_Press", "Flexiones con mochila": "Pushups", "Aperturas con mancuernas en el suelo": "Dumbbell_Flyes", "Pullover con mancuerna": "Straight-Arm_Dumbbell_Pullover", "Remo con mancuerna a una mano": "One-Arm_Dumbbell_Row", "Remo con dos mancuernas inclinado": "Bent_Over_Two-Dumbbell_Row", "Pullover con mancuerna para dorsal": "Bent-Arm_Dumbbell_Pullover", "Encogimientos con mancuernas": "Dumbbell_Shrug", "Press militar con mancuernas": "Dumbbell_Shoulder_Press", "Press Arnold": "Arnold_Dumbbell_Press", "Elevaciones laterales con mancuernas": "Side_Lateral_Raise", "Elevación lateral inclinado apoyado": "One_Arm_Against_Wall", "Pájaros con mancuernas": "Seated_Bent-Over_Rear_Delt_Raise", "Curl alterno con mancuernas": "Dumbbell_Alternate_Bicep_Curl", "Curl martillo": "Hammer_Curls", "Curl concentrado": "Concentration_Curls", "Curl inclinado con mancuernas": "Incline_Dumbbell_Curl", "Curl Zottman": "Zottman_Curl", "Extensión de tríceps por encima de la cabeza": "Standing_Dumbbell_Triceps_Extension", "Press francés con mancuernas en el suelo": "Lying_Dumbbell_Tricep_Extension", "Press cerrado con mancuernas": "Close-Grip_Dumbbell_Press", "Patada de tríceps": "Tricep_Dumbbell_Kickback", "Sentadilla goblet": "Goblet_Squat", "Sentadilla goblet con talones elevados": "Goblet_Squat", "Sentadilla con mancuernas a los lados": "Dumbbell_Squat", "Sentadilla búlgara con mancuernas": "Split_Squat_with_Dumbbells", "Zancadas con mancuernas": "Dumbbell_Lunges", "Step-up con mancuernas": "Dumbbell_Step_Ups", "Peso muerto rumano con mancuernas": "Stiff-Legged_Dumbbell_Deadlift", "Peso muerto rumano a una pierna": "Stiff-Legged_Dumbbell_Deadlift", "Curl femoral con mancuerna tumbado": "Lying_Leg_Curls", "Hip thrust con mancuerna en el sofá": "Barbell_Hip_Thrust", "Puente de glúteo con mancuerna": "Butt_Lift_Bridge", "Sentadilla sumo con mancuerna": "Plie_Dumbbell_Squat", "Zancada atrás con déficit": "Dumbbell_Rear_Lunge", "Elevación de talones con mancuerna a una pierna": "Standing_Dumbbell_Calf_Raise", "Elevación de talones de pie con mancuernas": "Standing_Dumbbell_Calf_Raise", "Crunch con mancuerna": "Crunches", "Paseo del granjero": "Farmers_Walk" };
+  const HOME_IMAGES = {};
   list.forEach((e) => { if (e.place !== 'gimnasio' && !e.img && HOME_IMAGES[e.name]) e.img = HOME_IMAGES[e.name]; });
   /** Carpetas de la biblioteca. */
   window.LIBRARY_PLACES = [['gimnasio', 'Gimnasio', '🏋️'], ['casa-pc', 'Casa · tu propio peso', '🏠'], ['casa-mc', 'Casa · mancuernas', '🏠']];

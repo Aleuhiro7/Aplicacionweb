@@ -4161,7 +4161,7 @@
    * Biblioteca de ejercicios
    * ======================================================= */
 
-  const MUSCLE_GROUPS = ['Pecho', 'Espalda', 'Hombros', 'Bíceps', 'Tríceps', 'Cuádriceps', 'Isquiotibiales', 'Glúteos', 'Gemelos', 'Aductores', 'Antebrazo', 'Core / Abdomen', 'Cuerpo completo', 'Cardio', 'Movilidad / Estiramientos', 'Otros'];
+  const MUSCLE_GROUPS = ['Pecho', 'Espalda', 'Hombros', 'Bíceps', 'Tríceps', 'Cuádriceps', 'Isquiotibiales', 'Glúteos', 'Gemelos', 'Aductores', 'Antebrazo', 'Core / Abdomen', 'Equilibrio', 'Cuerpo completo', 'Cardio', 'Movilidad / Estiramientos', 'Otros'];
 
   const PLACES = () => window.LIBRARY_PLACES || [['gimnasio', 'Gimnasio', '🏋️']];
   const placeOf = (x) => (x && x.place) || 'gimnasio';

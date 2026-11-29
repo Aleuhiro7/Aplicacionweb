@@ -280,6 +280,8 @@
     const byId = new Map(defaults.map((x) => [x.id, x]));
     // Los ejercicios de serie no se editan: siempre se muestran tal como vienen en los PDF.
     d.library = d.library.map((x) => (byId.has(x.id) ? Object.assign({}, byId.get(x.id), { builtIn: true }) : x));
+    // Ejercicios de casa de la primera versión (sustituidos por los pensados para personas mayores): fuera.
+    d.library = d.library.filter((x) => !(x.builtIn && /^c(pc|mc)-/.test(x.id) && !byId.has(x.id)));
     const have = new Set(d.library.map((x) => x.id));
     const removed = new Set(d.settings.libraryRemoved || []);
     for (const ex of defaults) {

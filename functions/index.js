@@ -202,6 +202,8 @@ Cómo trabajar:
   La biblioteca tiene tres carpetas: gimnasio, casa con su propio peso y casa con mancuernas. Si David dice que entrena en
   casa (o el cuestionario lo dice), usa lugar casa_peso_corporal o casa_mancuernas; si no, gimnasio. En casa NO se aplica el
   método de David (ni sus 3 series ni sus descansos): cada ejercicio de casa ya trae su pauta. Sí reparte por patrones y músculos.
+  Las carpetas de casa están pensadas para personas mayores: incluye siempre algo de equilibrio y prioriza levantarse de la
+  silla, escalones y fuerza de agarre.
   Para retocar una rutina que ya existe (un ejercicio, el orden…), usa las herramientas de ejercicios, no la rehagas.
 - Para cambiar una sola comida (añadir fruta o un alimento con sus gramos, quitar uno, o poner la verdura) usa editar_comida,
   no rehagas la dieta. «Añade verdura», «marca la verdura» o «el check/tick de verdura» = verdura_libre: true. Si no dice en qué
