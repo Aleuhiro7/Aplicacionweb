@@ -323,7 +323,6 @@ function render() {
   root.querySelectorAll('[data-guide]').forEach((b) => { b.onclick = () => openPanel(guideFull(b.dataset.guide)); });
   root.querySelectorAll('[data-study-weeks]').forEach((b) => { b.onclick = () => { studyWeeks = b.dataset.studyWeeks === 'all' ? 'all' : Number(b.dataset.studyWeeks); if (!b.classList.contains('locked')) { try { localStorage.setItem('cz:studyWeeks', String(studyWeeks)); } catch (e) { /* nada */ } } render(); }; });
   root.querySelectorAll('[data-open-w]').forEach((b) => { b.onclick = () => { location.hash = `#resumen/${b.dataset.openW}`; }; });
-  if (tab === 'diario' && h === '' || h === 'diario') maybeTour();
   const del = root.querySelector('[data-del]');
   if (del) del.onclick = async () => {
     const pick = await choose('¿Borrar este entreno?', 'Se quitará de tu diario y de tu historial. No se puede deshacer.', [['no', 'No, dejarlo', 'primary'], ['si', 'Sí, borrarlo', 'danger']]);
@@ -682,7 +681,7 @@ function diaryView(days) {
         <button type="button" class="btn sm" data-cal="1" aria-label="Mes siguiente">›</button>
       </div>
       <div class="cz-cal-grid">${['L', 'M', 'X', 'J', 'V', 'S', 'D'].map((x) => `<span class="cz-cal-dow">${x}</span>`).join('')}${cells.join('')}</div>
-      <p class="muted cz-cal-foot">${monthCount ? `${monthCount} ${monthCount === 1 ? 'entreno' : 'entrenos'} este mes` : 'Aún no hay entrenos este mes'} · <button type="button" class="link-btn" id="cz-tour">¿Cómo funciona?</button></p>
+      <p class="muted cz-cal-foot">${monthCount ? `${monthCount} ${monthCount === 1 ? 'entreno' : 'entrenos'} este mes` : 'Aún no hay entrenos este mes'} · <a class="link-btn" href="#guia">¿Cómo funciona?</a></p>
     </section>`;
 }
 
@@ -731,52 +730,7 @@ function chooseDayView(days) {
     </section>`;
 }
 
-/* ---------- Tutorial del diario: sale solo la primera vez (y con «¿Cómo funciona el diario?») ---------- */
-const TOUR = [
-  ['📒', 'Tu diario de entrenamiento', 'Aquí entrenas cada día con tu rutina, paso a paso, y queda todo apuntado: lo que haces, los pesos que mueves y cómo mejoras.'],
-  ['▶️', 'Entrenar hoy', 'Cuando vayas a entrenar, pulsa «Entrenar hoy» y elige el día de tu rutina. Te marcamos el que te toca.'],
-  ['🏋️', 'Serie a serie', 'Te llevamos ejercicio a ejercicio. Antes de empezar cada uno, haz tus series de aproximación. Apunta el peso y las repeticiones de la serie y pulsa ▶.'],
-  ['⏱️', 'El descanso', 'Al acabar la serie, pulsa ▶ para empezar la cuenta atrás del descanso. Puedes pausarla o reiniciarla. Cuando termine te avisamos y pasamos a la siguiente serie.'],
-  ['📈', 'Tu progreso', 'Al terminar verás tu resumen con las mejoras. Los días entrenados se marcan en el calendario y tu entrenador lo ve todo para ajustar tu plan.'],
-  ['📊', 'Tu estudio', 'En «Estudio» verás cómo evolucionas: tu constancia, tu fuerza en cada ejercicio y mis recomendaciones. Se desbloquea a la semana de entrenar con la app, y luego a las 2, 4, 8 y 12 semanas.'],
-];
-const tourKey = () => `cz:tour:${auth.currentUser ? auth.currentUser.uid : ''}`;
-function maybeTour() {
-  let seen = false;
-  try { seen = !!localStorage.getItem(tourKey()); } catch (e) { seen = true; }
-  if (!seen && !document.querySelector('.cz-tour')) showTour();
-}
-function showTour() {
-  let i = 0;
-  const box = document.createElement('div');
-  box.className = 'cz-sheet cz-tour';
-  const done = () => { try { localStorage.setItem(tourKey(), '1'); } catch (e) { /* sin almacenamiento */ } box.remove(); };
-  const paint = () => {
-    const [icon, title, text] = TOUR[i];
-    const last = i === TOUR.length - 1;
-    box.innerHTML = `<div class="cz-sheet-in card">
-      <div class="cz-tour-icon">${icon}</div>
-      <small class="cz-kicker">${i + 1} de ${TOUR.length}</small>
-      <strong>${esc(title)}</strong>
-      <p class="muted">${esc(text)}</p>
-      <div class="cz-tour-dots">${TOUR.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</div>
-      <button type="button" class="btn primary" data-t="next">${last ? '¡Empezar!' : 'Siguiente ›'}</button>
-      ${last ? '' : '<button type="button" class="link-btn" data-t="skip">Saltar</button>'}
-    </div>`;
-  };
-  box.onclick = (e) => {
-    const b = e.target.closest('[data-t]');
-    if (!b) return;
-    if (b.dataset.t === 'skip' || i === TOUR.length - 1) { done(); return; }
-    i++; paint();
-  };
-  paint();
-  document.body.appendChild(box);
-}
-
 function bindDiary() {
-  const tb = document.getElementById('cz-tour');
-  if (tb) tb.onclick = () => showTour();
   root.querySelectorAll('[data-cal]').forEach((b) => { b.onclick = () => { cal.m += Number(b.dataset.cal); if (cal.m < 0) { cal.m = 11; cal.y--; } if (cal.m > 11) { cal.m = 0; cal.y++; } render(); }; });
   root.querySelectorAll('[data-start]').forEach((b) => { b.onclick = () => startWorkout(Number(b.dataset.start)); });
   const disc = document.getElementById('cz-wk-discard');
