@@ -3560,7 +3560,18 @@
 
     /* Avisos: primero las tarjetas con algo pendiente; las que están al día, en una sola línea al final. */
     const section = (id, title, n, link, list, okText, keys) => {
-      if (keys) { let i = 0; list = list.replace(/<li\b([^>]*)>/g, (m, at) => { const k = keys[i++]; return k ? `<li${at} data-omit-host>${omitBtn(k)}` : m; }); }
+      // El ✓ para omitir va justo debajo de la inicial (avatar) de cada aviso; si no tiene, arriba a la derecha.
+      if (keys) {
+        let i = 0;
+        list = list.split(/(?=<li\b)/).map((part) => {
+          if (!/^<li\b/.test(part)) return part;
+          const k = keys[i++];
+          if (!k) return part;
+          const av = /<span class="avatar"[^>]*>[^<]*<\/span>/;
+          if (av.test(part)) return part.replace(av, (m) => `<span class="av-col">${m}${omitBtn(k)}</span>`);
+          return part.replace(/^<li\b([^>]*)>/, (m, at) => `<li${at} data-omit-host>${omitBtn(k)}`);
+        }).join('');
+      }
       return sectionBox(id, title, n, link, list, okText);
     };
     const sectionBox = (id, title, n, link, list, okText) => ({

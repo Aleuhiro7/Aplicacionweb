@@ -2788,3 +2788,6 @@ body.pp-open { overflow: hidden; }
 .cz-st-filter button b { font-size: 1.15rem; }
 @media (max-width: 370px) { .cz-st-filter button b { font-size: 1rem; } }
 #toast { z-index: 200; } /* por encima de la vista previa del PDF */
+/* ✓ para omitir un aviso: debajo de la inicial del cliente (lejos de los botones de la derecha) */
+.av-col { display: flex; flex-direction: column; align-items: center; gap: 8px; flex: none; align-self: flex-start; }
+.av-col .alert-omit { position: static; width: 30px; height: 30px; }
