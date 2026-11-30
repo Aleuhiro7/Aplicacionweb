@@ -2811,3 +2811,8 @@ body.pp-open { overflow: hidden; }
   .lib-place strong { font-size: .8rem; }
   .lib-places.sm .lib-place strong { font-size: .72rem; }
 }
+/* Descanso: «Corregir el peso» y «Saltar descanso» en una línea, pequeños y discretos */
+.cz-rest-links { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 4px 10px; margin-top: 14px; font-size: .88rem; color: var(--muted, #94a3b8); }
+.cz-rest-links .link-btn { margin: 0; font-size: inherit; }
+.cz-wk-step .cz-rest-links { margin-top: 8px; font-size: .8rem; }
+@media (max-width: 360px) { .cz-rest-links > span { display: none; } }

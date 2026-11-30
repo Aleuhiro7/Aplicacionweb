@@ -810,7 +810,7 @@ function renderWorkout() {
           : '<button type="button" class="btn primary" id="cz-t-resume">▶ Seguir</button>'}
         ${t ? '<button type="button" class="btn" id="cz-t-reset">↺ Reiniciar</button>' : ''}
       </div>
-      <button type="button" class="link-btn cz-edit-set" id="cz-edit">Corregir el peso de esta serie</button>
+      <div class="cz-rest-links"><button type="button" class="link-btn cz-edit-set" id="cz-edit">Corregir el peso de esta serie</button><span aria-hidden="true">·</span><button type="button" class="link-btn cz-skip-rest" id="cz-skip-rest">Saltar descanso ⏭</button></div>
     </section>`;
   } else {
     const nextText = !isLastSet ? `¿Pasamos a la serie ${wk.set + 2}?` : !isLastEx ? `¿Pasamos al siguiente ejercicio?<br><small>${esc(wk.exercises[wk.ex + 1].name)}</small>` : '¿Terminamos el entreno?';
@@ -900,6 +900,8 @@ function bindWorkout() {
   on('cz-skip', () => skipExercise());
   on('cz-edit', () => { e.sets[wk.set].done = false; wk.phase = 'set'; wk.timer = null; saveWk(); renderWorkout(); });
   on('cz-next', () => { stopAlarm(); advance(); });
+  // Saltar el descanso: pasa directamente a la siguiente serie (o ejercicio), sin esperar ni preguntar.
+  on('cz-skip-rest', () => { stopAlarm(); wk.timer = null; saveWk(); advance(); });
   on('cz-wk-finish', () => { stopAlarm(); finishWorkout(); });
 }
 
