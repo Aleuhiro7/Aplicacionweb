@@ -4952,7 +4952,7 @@
       if (!doc || !doc.answeredAt || !doc.revision) continue;
       const rv = doc.revision;
       const date = doc.answeredAt.toDate ? U.toISODate(doc.answeredAt.toDate()) : today();
-      Store.add('measurements', { clientId: c.id, date, weight: Number(rv.peso) || null, waist: Number(rv.cintura) || null, notes: [`Revisión enviada por ${c.name.split(' ')[0]} desde el enlace.`, rv.nota ? `Su comentario: ${rv.nota}` : ''].filter(Boolean).join('\n') });
+      Store.add('measurements', { clientId: c.id, date, weight: Number(rv.peso) || null, waist: Number(rv.cintura) || null, notes: [`${pend.tipo === 'seguimiento' ? 'Seguimiento' : pend.first ? 'Medidas iniciales' : 'Revisión'} enviado por ${c.name.split(' ')[0]} desde el enlace.`, rv.nota ? `Su comentario: ${rv.nota}` : ''].filter(Boolean).join('\n') });
       const base = Date.now();
       ['frente', 'perfil', 'espalda'].forEach((pose, i) => {
         const id = rv.fotos && rv.fotos[pose];
@@ -4966,9 +4966,10 @@
         Store.add('reviews', { clientId: c.id, type: riNow.type, due: riNow.date, date });
       }
       found++;
-      UI.toast(`${c.name.split(' ')[0]} ha enviado su revisión: peso, cintura y fotos`);
+      const seg = pend.tipo === 'seguimiento';
+      UI.toast(seg ? `${c.name.split(' ')[0]} ha enviado su seguimiento: peso y cintura` : `${c.name.split(' ')[0]} ha enviado ${pend.first ? 'sus medidas iniciales' : 'su revisión'}: peso, cintura y fotos`);
       try {
-        if ('Notification' in window && Notification.permission === 'granted') new Notification('📸 Revisión recibida', { body: `${c.name} ha enviado su peso, su cintura y sus fotos.`, tag: 'rv-' + c.id });
+        if ('Notification' in window && Notification.permission === 'granted') new Notification(seg ? '📏 Seguimiento recibido' : '📸 Revisión recibida', { body: seg ? `${c.name} ha enviado su peso y su cintura.` : `${c.name} ha enviado su peso, su cintura y sus fotos.`, tag: 'rv-' + c.id });
       } catch (e) { /* sin notificaciones */ }
     }
     return found;
