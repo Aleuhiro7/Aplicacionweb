@@ -33,11 +33,11 @@ const silhouette = (p) => `<svg viewBox="22 0 56 112" aria-hidden="true"><path d
 function message(title, text) {
   root.innerHTML = `<h1 class="q-title">${esc(title)}</h1><p class="q-intro">${esc(text)}</p>`;
 }
-function thanks(name, coach) {
+function thanks(name, coach, sinFotos) {
   root.innerHTML = `<div class="q-done">
       <div class="q-done-icon" aria-hidden="true">✓</div>
       <h1 class="q-title">¡Recibido${name ? ', ' + esc(name) : ''}!</h1>
-      <p class="q-intro">Tu peso, tu cintura y tus fotos han llegado a ${esc(coach || 'tu entrenador')}. Las revisará y te escribirá por WhatsApp. ¡Buen trabajo! 💪</p>
+      <p class="q-intro">${sinFotos ? 'Tu peso y tu cintura han llegado' : 'Tu peso, tu cintura y tus fotos han llegado'} a ${esc(coach || 'tu entrenador')}. ${sinFotos ? 'Los revisará' : 'Las revisará'} y te escribirá por WhatsApp. ¡Buen trabajo! 💪</p>
     </div>`;
 }
 
@@ -74,15 +74,18 @@ async function start() {
   }
   if (!snap.exists() || snap.data().kind !== 'revision') { message('Enlace no válido', 'Esta revisión ya no existe. Pide a tu entrenador que te envíe un enlace nuevo.'); return; }
   const data = snap.data();
-  if (data.answeredAt) { thanks(data.clientName, data.coach); return; }
+  // Seguimiento: solo peso y cintura (sin fotos). Revisión y primeras medidas: peso, cintura y 3 fotos.
+  const sinFotos = !!data.sinFotos;
+  if (data.answeredAt) { thanks(data.clientName, data.coach, sinFotos); return; }
   const first = !!data.first;
   const fotos = {};
 
   root.innerHTML = `
-    <h1 class="q-title">${first ? 'Tus primeras medidas' : 'Tu revisión'}${data.clientName ? `, ${esc(data.clientName)}` : ''}</h1>
+    <h1 class="q-title">${first ? 'Tus primeras medidas' : sinFotos ? 'Tu seguimiento' : 'Tu revisión'}${data.clientName ? `, ${esc(data.clientName)}` : ''}</h1>
     <p class="q-intro">${first
       ? 'Antes de empezar necesito tu punto de partida: tu peso, tu cintura y 3 fotos. Así podremos ver tu progreso con datos reales.'
-      : 'Toca revisar cómo vas. Envíame tu peso, tu cintura y 3 fotos nuevas, igual que la última vez, para comparar.'}</p>
+      : sinFotos ? 'Toca seguimiento. Envíame tu peso y tu cintura para ver cómo vas. Es un minuto.'
+      : 'Toca revisar cómo vas. Envíame tu peso, tu cintura y 3 fotos nuevas (de frente, de lado y de espaldas), igual que la última vez, para comparar.'}</p>
 
     <section class="rv-how">
       <h2>📋 Cómo hacerlo bien</h2>
@@ -90,8 +93,8 @@ async function start() {
         <li><b>Cuándo:</b> por la mañana, en ayunas y después de ir al baño. Siempre en las mismas condiciones.</li>
         <li><b>Peso:</b> en la misma báscula, en el suelo duro (no en alfombra), con la menor ropa posible.</li>
         <li><b>Cintura:</b> con una cinta métrica a la altura del ombligo, de pie, relajado y sin meter tripa. La cinta recta y sin apretar. Mídela al final de soltar el aire.</li>
-        <li><b>Fotos:</b> en ropa interior o con ropa ajustada, con buena luz y fondo liso. Que salga el cuerpo entero, de la cabeza a los pies.</li>
-        <li><b>Postura:</b> de pie, relajado, brazos un poco separados del cuerpo, sin posar ni apretar. El móvil a la altura del pecho y a unos 2–3 metros (mejor si te la hace otra persona o con temporizador).</li>
+        ${sinFotos ? '' : `<li><b>Fotos:</b> en ropa interior o con ropa ajustada, con buena luz y fondo liso. Que salga el cuerpo entero, de la cabeza a los pies.</li>
+        <li><b>Postura:</b> de pie, relajado, brazos un poco separados del cuerpo, sin posar ni apretar. El móvil a la altura del pecho y a unos 2–3 metros (mejor si te la hace otra persona o con temporizador).</li>`}
       </ol>
     </section>
 
@@ -100,17 +103,17 @@ async function start() {
         <label class="field"><span>Peso</span><div class="rv-unit"><input id="rv-peso" type="text" inputmode="decimal" placeholder="75,4" autocomplete="off"><em>kg</em></div></label>
         <label class="field"><span>Cintura</span><div class="rv-unit"><input id="rv-cintura" type="text" inputmode="decimal" placeholder="84" autocomplete="off"><em>cm</em></div></label>
       </div>
-      <h2 class="rv-h">📸 Tus 3 fotos</h2>
+      ${sinFotos ? '' : `<h2 class="rv-h">📸 Tus 3 fotos</h2>
       <div class="rv-photos">${POSES.map((p) => `
         <label class="rv-photo" id="rv-${p.id}">
           <input type="file" accept="image/*" data-pose="${p.id}" hidden>
           <span class="rv-pic">${silhouette(p)}<img alt=""></span>
           <strong>${p.label}</strong><small>${p.hint}</small>
           <em class="rv-change">Toca para elegir</em>
-        </label>`).join('')}</div>
+        </label>`).join('')}</div>`}
       <p class="rv-error" id="rv-error" hidden></p>
-      <button type="submit" class="btn primary q-submit" id="rv-send">Enviar mi revisión</button>
-      <p class="muted rv-privacy">Tus fotos solo las ve tu entrenador.</p>
+      <button type="submit" class="btn primary q-submit" id="rv-send">${sinFotos ? 'Enviar mi seguimiento' : 'Enviar mi revisión'}</button>
+      <p class="muted rv-privacy">${sinFotos ? 'Tus datos solo los ve tu entrenador.' : 'Tus fotos solo las ve tu entrenador.'}</p>
     </form>`;
 
   root.querySelectorAll('input[type=file]').forEach((inp) => {
@@ -137,20 +140,20 @@ async function start() {
     const peso = num('rv-peso'); const cintura = num('rv-cintura');
     if (!(peso >= 25 && peso <= 350)) { showError('Escribe tu peso en kilos (por ejemplo 75,4).'); return; }
     if (!(cintura >= 30 && cintura <= 250)) { showError('Escribe tu cintura en centímetros (por ejemplo 84).'); return; }
-    const missing = POSES.filter((p) => !fotos[p.id]).map((p) => p.label.toLowerCase());
-    if (missing.length) { showError(`Falta la foto de ${missing.join(' y ')}.`); return; }
+    const missing = sinFotos ? [] : POSES.filter((p) => !fotos[p.id]).map((p) => p.label.toLowerCase());
+    if (missing.length) { const list = missing.length > 1 ? `${missing.slice(0, -1).join(', ')} y ${missing[missing.length - 1]}` : missing[0]; showError(`Falta${missing.length > 1 ? 'n las fotos' : ' la foto'} de ${list}.`); return; }
     showError('');
     const btn = document.getElementById('rv-send');
     btn.disabled = true; btn.textContent = 'Enviando… (puede tardar un poco)';
     try {
       await enviar({ token, peso, cintura, fotos, });
-      thanks(data.clientName, data.coach);
+      thanks(data.clientName, data.coach, sinFotos);
       window.scrollTo(0, 0);
     } catch (e) {
       console.error(e);
-      if (String(e.code || '').includes('already-exists')) { thanks(data.clientName, data.coach); return; }
+      if (String(e.code || '').includes('already-exists')) { thanks(data.clientName, data.coach, sinFotos); return; }
       showError(e.message && !/internal/i.test(e.message) ? e.message : 'No se ha podido enviar. Comprueba tu conexión y vuelve a intentarlo.');
-      btn.disabled = false; btn.textContent = 'Enviar mi revisión';
+      btn.disabled = false; btn.textContent = sinFotos ? 'Enviar mi seguimiento' : 'Enviar mi revisión';
     }
   });
 }

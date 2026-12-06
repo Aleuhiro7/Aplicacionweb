@@ -2816,3 +2816,7 @@ body.pp-open { overflow: hidden; }
 .cz-rest-links .link-btn { margin: 0; font-size: inherit; }
 .cz-wk-step .cz-rest-links { margin-top: 8px; font-size: .8rem; }
 @media (max-width: 360px) { .cz-rest-links > span { display: none; } }
+/* Seguimientos y revisiones: pedir los datos por enlace */
+.task.review .rv-ask { margin-top: 8px; }
+.task.review .rv-sent { margin-top: 6px; font-size: .85rem; color: var(--muted); }
+.task.review .rv-sent .link-btn { font-size: inherit; }

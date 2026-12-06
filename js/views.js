@@ -376,6 +376,16 @@
       <div class="grow">
         ${name}
         <div class="meta"><span>${esc(reviewText(ri))}</span>${wa ? '' : `<a href="#/clientes/${c.id}" data-action="edit-client" data-id="${c.id}">Añade su teléfono para abrir WhatsApp</a>`}</div>
+        ${(() => {
+        // Enlace para que el cliente mande sus datos: en seguimiento, peso y cintura; en revisión, también las 3 fotos.
+        const pend = pendingRevision(c);
+        const seg = ri.type !== 'mensual';
+        const want = seg ? 'seguimiento' : 'revision';
+        const sent = pend && (pend.tipo === want || (!pend.tipo && !seg)) ? pend : null;
+        return sent
+          ? `<div class="rv-sent">📨 Enlace enviado el ${esc(fmtDate(sent.sentAt))} · esperando sus datos <button class="link-btn" data-action="check-revision" data-client="${c.id}">Comprobar</button> · <button class="link-btn" data-action="send-revision" data-client="${c.id}" data-value="${want}">Recordárselo</button></div>`
+          : `<button class="btn sm primary rv-ask" data-action="send-revision" data-client="${c.id}" data-value="${want}">${U.icon('upload')}${seg ? 'Pedir peso y cintura' : 'Pedir peso, cintura y fotos'}</button>`;
+      })()}
       </div>
       <div class="review-actions">
         ${reviewBadge(ri)}
@@ -3636,7 +3646,7 @@
             ${avatar(c)}
             <div class="grow">
               <a class="title" href="#/clientes/${c.id}" style="color:inherit;text-decoration:none">${esc(c.name)}</a>
-              <div class="meta">${r.first ? 'Sus medidas iniciales' : 'Su revisión'} · la envió el ${esc(fmtDate(r.answeredAt))}${rvWhat(r) ? ` · ${esc(rvWhat(r))}` : ''}</div>
+              <div class="meta">${r.first ? 'Sus medidas iniciales' : r.tipo === 'seguimiento' ? 'Su seguimiento' : 'Su revisión'} · la envió el ${esc(fmtDate(r.answeredAt))}${rvWhat(r) ? ` · ${esc(rvWhat(r))}` : ''}</div>
               <div class="rv-actions" style="margin-top:8px"><button class="btn sm primary" data-action="rv-open" data-client="${c.id}" data-token="${esc(r.token)}">${U.icon('file')}Verlas</button><button class="btn sm" data-action="rv-seen" data-client="${c.id}" data-token="${esc(r.token)}">${U.icon('check')}Visto</button></div>
             </div>
           </li>`).join('')}</ul>`,
@@ -4884,33 +4894,49 @@
       </div>
     </div>`;
   }
-  async function sendRevisionLink(clientId) {
+  /**
+   * Enlace para que el cliente envíe sus medidas. Primeras medidas y revisión mensual: peso, cintura y 3 fotos (frente,
+   * de lado y espalda). Seguimiento: solo peso y cintura. Sin «tipo», se decide por lo que le toca (reviewInfo).
+   */
+  async function sendRevisionLink(clientId, tipoArg) {
     const c = Store.get('clients', clientId);
     if (!c) return;
     if (location.protocol === 'file:') { UI.toast('Abre la app desde tu web publicada para poder enviar enlaces'); return; }
     if (!window.Sync || !Sync.state.user) { UI.toast('Inicia sesión con Google (Ajustes) para enviar enlaces'); return; }
-    const pend = pendingRevision(c);
     const first = !Store.measurementsFor(c.id).length || !Store.photosFor(c.id).length; // sin medidas o sin fotos: aún es la de partida
+    const ri = Store.reviewInfo(c);
+    const tipo = first ? 'inicial' : tipoArg || (ri && ri.type === 'mensual' ? 'revision' : ri ? 'seguimiento' : 'revision');
+    const sinFotos = tipo === 'seguimiento';
+    let pend = pendingRevision(c);
+    // Si había un enlace sin rellenar de otro tipo (p. ej. de seguimiento y ahora toca revisión), se sustituye por el nuevo.
+    if (pend && ((pend.tipo === 'seguimiento') !== sinFotos || (pend.first && !first))) {
+      Store.update('clients', c.id, { revisions: (c.revisions || []).filter((r) => r.token !== pend.token) });
+      pend = null;
+    }
     const token = pend ? pend.token : newToken();
     const coach = (Store.settings.trainerName || 'David Orihuela').split(' ')[0];
     const win = window.open('about:blank', '_blank');
     try {
-      if (!pend) await Sync.createQuestionnaire(token, { kind: 'revision', clientId: c.id, clientName: c.name.split(' ')[0], coach, first });
+      if (!pend) await Sync.createQuestionnaire(token, { kind: 'revision', clientId: c.id, clientName: c.name.split(' ')[0], coach, first, sinFotos, tipo });
     } catch (e) {
       console.error(e); if (win) win.close();
       UI.toast(`No se ha podido crear el enlace: ${e.code || e.message || e}`);
       return;
     }
-    const url = new URL(`${(pend ? pend.first : first) ? 'medidas' : 'revision'}.html?t=${token}`, location.href.split('#')[0]).href; // (cada una con su vista previa en WhatsApp)
+    const page = first ? 'medidas' : sinFotos ? 'seguimiento' : 'revision'; // (cada una con su vista previa en WhatsApp)
+    const url = new URL(`${page}.html?t=${token}`, location.href.split('#')[0]).href;
+    const n = c.name.split(' ')[0];
     const text = first
-      ? `Hola ${c.name.split(' ')[0]}, soy ${coach}. Para empezar necesito tu punto de partida: tu peso, tu cintura y 3 fotos (frente, perfil y espalda). En el enlace te explico cómo hacerlo, son 5 minutos:\n${url}`
-      : `Hola ${c.name.split(' ')[0]}, ¡toca revisión! 📸 Envíame tu peso, tu cintura y tus 3 fotos desde este enlace (te explico cómo hacerlo):\n${url}`;
+      ? `Hola ${n}, soy ${coach}. Para empezar necesito tu punto de partida: tu peso, tu cintura y 3 fotos (de frente, de lado y de espaldas). En el enlace te explico cómo hacerlo, son 5 minutos:\n${url}`
+      : sinFotos
+        ? `Hola ${n}, ¡toca seguimiento! Envíame tu peso y tu cintura desde este enlace, es un minuto:\n${url}`
+        : `Hola ${n}, ¡toca revisión! 📸 Envíame tu peso, tu cintura y tus 3 fotos (de frente, de lado y de espaldas) desde este enlace, te explico cómo hacerlo:\n${url}`;
     const wa = `${U.waLink(c.phone) || 'https://wa.me/'}?text=${encodeURIComponent(text)}`;
     if (win) win.location.href = wa; else window.open(wa, '_blank');
-    const ri = !first && Store.reviewInfo(c);
-    if (!pend) Store.update('clients', c.id, { revisions: [...(c.revisions || []), { token, sentAt: today(), answeredAt: '', first, tipo: first ? 'inicial' : ri && ri.type === 'mensual' ? 'revision' : ri ? 'seguimiento' : 'revision' }] });
+    const fresh = Store.get('clients', c.id);
+    if (!pend) Store.update('clients', c.id, { revisions: [...(fresh.revisions || []), { token, sentAt: today(), answeredAt: '', first, tipo, due: ri && !first ? ri.date : '' }] });
     App.render();
-    UI.toast('Enlace preparado en WhatsApp: el peso, la cintura y las fotos llegarán solos a su ficha');
+    UI.toast(sinFotos ? 'Enlace preparado en WhatsApp: el peso y la cintura llegarán solos a su ficha' : 'Enlace preparado en WhatsApp: el peso, la cintura y las fotos llegarán solos a su ficha');
   }
   /** Pasa a la ficha las revisiones que ya han enviado los clientes. Devuelve cuántas había. */
   /** Marca como vista una revisión (o medidas iniciales) recibida por enlace: deja de salir en el panel. */
@@ -4934,6 +4960,11 @@
       });
       const fresh = Store.get('clients', c.id);
       Store.update('clients', c.id, { revisions: (fresh.revisions || []).map((r) => (r.token === pend.token ? Object.assign({}, r, { answeredAt: date, peso: Number(rv.peso) || null, cintura: Number(rv.cintura) || null, fotos: ['frente', 'perfil', 'espalda'].filter((x) => rv.fotos && rv.fotos[x]).length }) : r)) });
+      // Si el enlace era de un seguimiento o una revisión, queda hecho (como al pulsar ✓ en el aviso).
+      const riNow = Store.reviewInfo(Store.get('clients', c.id));
+      if (pend.tipo !== 'inicial' && !pend.first && riNow && riNow.status !== 'al-dia' && !Store.data.reviews.some((x) => x.clientId === c.id && x.due === riNow.date)) {
+        Store.add('reviews', { clientId: c.id, type: riNow.type, due: riNow.date, date });
+      }
       found++;
       UI.toast(`${c.name.split(' ')[0]} ha enviado su revisión: peso, cintura y fotos`);
       try {
@@ -5670,7 +5701,7 @@
       if (bi) setTimeout(() => { Store.update('clients', d.client, { bdayGreeted: bi.date }); App.render(); }, 300);
     },
     'send-questionnaire': (d) => sendQuestionnaire(d.client),
-    'send-revision': (d) => sendRevisionLink(d.client),
+    'send-revision': (d) => sendRevisionLink(d.client, d.value),
     'fq-send': (d) => sendFoodQuiz(d.client, d.value === 'new'),
     'fq-supps': (d) => applyFoodQuizSupps(d.client),
     'foods-restore': () => restoreFoods(),

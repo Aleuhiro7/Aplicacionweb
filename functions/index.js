@@ -129,11 +129,13 @@ export const enviarRevision = onCall(
     if (!(peso >= 25 && peso <= 350)) throw new HttpsError('invalid-argument', 'Revisa el peso.');
     if (!(cintura >= 30 && cintura <= 250)) throw new HttpsError('invalid-argument', 'Revisa la cintura.');
     const fotos = d.fotos || {};
-    for (const p of POSES) {
-      const f = fotos[p];
-      if (typeof f !== 'string' || !/^data:image\/(jpeg|png|webp);base64,/.test(f)) throw new HttpsError('invalid-argument', `Falta la foto: ${p}.`);
-      if (f.length > MAX_FOTO) throw new HttpsError('invalid-argument', `La foto «${p}» es demasiado grande.`);
-    }
+    const checkFotos = () => {
+      for (const p of POSES) {
+        const f = fotos[p];
+        if (typeof f !== 'string' || !/^data:image\/(jpeg|png|webp);base64,/.test(f)) throw new HttpsError('invalid-argument', `Falta la foto: ${p}.`);
+        if (f.length > MAX_FOTO) throw new HttpsError('invalid-argument', `La foto «${p}» es demasiado grande.`);
+      }
+    };
     const nota = String(d.nota || '').slice(0, 1500);
 
     const db = getFirestore();
@@ -144,6 +146,12 @@ export const enviarRevision = onCall(
       const q = snap.data();
       if (q.kind !== 'revision' || !q.owner) throw new HttpsError('failed-precondition', 'Este enlace no es de revisión.');
       if (q.answeredAt) throw new HttpsError('already-exists', 'Esta revisión ya se envió.');
+      // Seguimiento (sinFotos): solo peso y cintura.
+      if (q.sinFotos) {
+        tx.update(ref, { revision: { peso, cintura, nota }, answeredAt: FieldValue.serverTimestamp() });
+        return;
+      }
+      checkFotos();
       const ids = {};
       for (const p of POSES) {
         const id = `rv${token.slice(0, 10)}${p}`;
