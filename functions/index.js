@@ -7,6 +7,11 @@
  *   con correo y contraseña, quedan fuera) y, si se configura OWNER_UIDS, solo esas cuentas.
  * - La clave de Claude (ANTHROPIC_API_KEY) está en el servidor, nunca en la app. */
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
+import { initializeApp } from 'firebase-admin/app';
+import { getFirestore, FieldValue } from 'firebase-admin/firestore';
+
+// Acceso a la base de datos desde el servidor (lo necesita «enviarRevision» para guardar las medidas y las fotos).
+initializeApp();
 import Anthropic from '@anthropic-ai/sdk';
 
 const MODEL = 'claude-opus-5-5';
