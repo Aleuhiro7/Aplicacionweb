@@ -3413,6 +3413,15 @@
     return bi.days === 0 ? `¡Hoy cumple ${bi.turns} años!` : bi.days === 1 ? `Mañana cumple ${bi.turns} años` : `Cumple ${bi.turns} años el ${fmtDate(bi.date)} (en ${bi.days} días)`;
   }
   /** Abre su chat de WhatsApp sin texto: la felicitación la escribes tú. */
+  /* Mensaje de WhatsApp para avisar del cambio de dirección de la app, con su enlace personal a la zona. */
+  function domainNoticeWa(c) {
+    const first = String(c.name || '').trim().split(/\s+/)[0] || '';
+    const text = `¡Hola${first ? ` ${first}` : ''}! 👋 La app de entrenamiento estrena dirección: davidorihuelacoach.com 💪\n\n`
+      + 'La próxima vez que la abras te pedirá entrar otra vez con tu correo y tu contraseña (solo una vez). Todo lo tuyo sigue ahí: rutina, dieta y progreso.\n\n'
+      + `Entra desde aquí: ${portalUrl(c.portalToken)}\n\n`
+      + 'Si la tenías en la pantalla de inicio del móvil, bórrala y vuelve a añadirla desde este enlace. ¡Cualquier duda me dices!';
+    return `${U.waLink(c.phone) || 'https://wa.me/'}?text=${encodeURIComponent(text)}`;
+  }
   function birthdayWa(c) {
     return U.waLink(c.phone) || 'https://wa.me/';
   }
@@ -3630,7 +3639,24 @@
       .sort((a, b) => (a.r.sentAt > b.r.sentAt ? 1 : -1));
     const rvKind = (r) => (r.first || r.tipo === 'inicial' ? 'medidas iniciales' : r.tipo === 'seguimiento' ? 'seguimiento' : 'revisión');
     const ago = (date) => { const n = U.daysBetween(date, today()); return n <= 0 ? 'hoy' : n === 1 ? 'ayer' : `hace ${n} días`; };
+    // Aviso del cambio de dirección de la app (davidorihuelacoach.com): un botón por cliente con zona que abre
+    // WhatsApp con el mensaje y su enlace personal. Al pulsarlo queda como avisado y desaparece.
+    const domainNotice = d.clients.filter((c) => (c.status || 'activo') === 'activo' && c.portalToken && !c.domainNoticeAt && !isOmitted(`nueva-direccion:${c.id}`));
     const alertSections = [
+      section('nueva-direccion', '🌐 Avisar de la nueva dirección de la app', domainNotice.length, domainNotice.length > 1 ? '<button class="btn sm" data-action="domain-notice-all">Ya están todos avisados</button>' : '',
+        `<p class="muted" style="margin:4px 0 0">La app ahora está en <b>davidorihuelacoach.com</b>. Mándale a cada uno su enlace nuevo: tendrán que volver a entrar con su correo y contraseña una vez.</p>
+        <ul class="list task-list">${domainNotice.map((c) => `
+          <li class="task review">
+            ${avatar(c)}
+            <div class="grow">
+              <a class="title" href="#/clientes/${c.id}" style="color:inherit;text-decoration:none">${esc(c.name)}</a>
+              <div class="meta"><span>Su enlace: ${esc(portalUrl(c.portalToken).replace(/^https?:\/\//, ''))}</span></div>
+            </div>
+            <div class="review-actions">
+              <a class="btn sm primary wa-solid" href="${domainNoticeWa(c)}" target="_blank" rel="noopener" data-action="domain-notice" data-client="${c.id}">${U.icon('message')}Enviar aviso</a>
+            </div>
+          </li>`).join('')}</ul>`,
+        'Todos avisados', domainNotice.map((c) => `nueva-direccion:${c.id}`)),
       section('revision-sin-rellenar', '📨 Enviado y sin rellenar', rvWaiting.length, '',
         `<ul class="list">${rvWaiting.map(({ c, r }) => `<li class="plan-item">
             ${avatar(c)}
@@ -5697,7 +5723,13 @@
     'export-csv': () => exportCSV(),
     'sample-data': () => loadSample(),
     'enable-notifications': () => enableNotifications(),
-    'bday-greet': (d) => {
+    'domain-notice': (d, el) => { if (el && el.href) window.open(el.href, '_blank', 'noopener'); setTimeout(() => { Store.update('clients', d.client, { domainNoticeAt: today() }); App.render(); }, 300); },
+    'domain-notice-all': () => {
+      Store.data.clients.filter((c) => c.portalToken && !c.domainNoticeAt).forEach((c) => Store.update('clients', c.id, { domainNoticeAt: today() }));
+      App.render();
+    },
+    'bday-greet': (d, el) => {
+      if (el && el.href) window.open(el.href, '_blank', 'noopener');
       const bi = birthdayInfo(Store.get('clients', d.client));
       if (bi) setTimeout(() => { Store.update('clients', d.client, { bdayGreeted: bi.date }); App.render(); }, 300);
     },
