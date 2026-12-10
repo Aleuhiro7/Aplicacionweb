@@ -747,7 +747,7 @@ function startWorkout(i) {
       const n = Math.min(10, Math.max(1, parseInt(ex.sets, 10) || 3));
       exercises.push({
         id: ex.id, name: ex.name, group: g.g, color: g.color, img0: ex.img0, img1: ex.img1,
-        reps: ex.reps, rest: ex.rest, notes: ex.notes, sets: Array.from({ length: n }, () => ({ kg: '', reps: '', done: false })),
+        reps: ex.reps, rest: ex.rest, notes: ex.notes, guide: ex.guide || null, sets: Array.from({ length: n }, () => ({ kg: '', reps: '', done: false })),
       });
     }
   }
@@ -842,7 +842,7 @@ function renderWorkout() {
         <h2 class="cz-wk-name">${esc(e.name)}</h2>
         <p class="cz-series">${esc([`${e.sets.length} series`, e.reps].filter(Boolean).join(' × '))} · descanso ${esc(e.rest || '2 min')}</p>
       </div>
-      ${e.notes ? `<div class="cz-wk-how"><b>Cómo se hace</b><p>${esc(e.notes)}</p></div>` : ''}
+      ${e.notes || hasGuide(e) ? `<button type="button" class="cz-wk-how" id="cz-how" aria-label="Cómo se hace: leer la explicación completa"><b>Cómo se hace <span class="cz-how-more">Leer todo ›</span></b><p>${esc(e.notes || (e.guide.pasos || [])[0] || '')}</p></button>` : ''}
       <ol class="cz-setlist">${e.sets.map((st, i) => {
         const state = st.done ? 'done' : i === wk.set ? 'now' : 'next';
         return `<li class="${state}${!st.done && upNow(e, i) ? ' up' : ''}"><span>S${i + 1}${!st.done && upNow(e, i) ? ' ⬆' : ''}</span><b>${st.done ? `${st.kg ? `${esc(st.kg)}` : '—'}×${esc(st.reps || '—')}` : i === wk.set ? 'Ahora' : '·'}</b></li>`;
@@ -858,6 +858,50 @@ function renderWorkout() {
   window.scrollTo(0, 0);
   fitWorkout();
 }
+
+/* «Cómo se hace» completo: se abre encima del entreno, que sigue por detrás (el cronómetro, el descanso y la alarma
+ * no se paran). Arriba se ve en directo cómo va el descanso, y al terminar avisa para volver.
+ * Además de la nota corta (notes), el ejercicio puede traer una guía: { intro, pasos[], errores[], beneficios[] }. */
+const hasGuide = (e) => !!(e && e.guide && ['intro', 'pasos', 'errores', 'beneficios'].some((k) => e.guide[k] && e.guide[k].length));
+let howTick = null;
+function closeHow() { const el = document.querySelector('.cz-howsheet'); if (el) el.remove(); if (howTick) { clearInterval(howTick); howTick = null; } }
+function openHow(e) {
+  closeHow();
+  const g = e.guide || {};
+  const list = (title, items, ordered) => (items && items.length ? `<h3>${title}</h3><${ordered ? 'ol' : 'ul'}>${items.map((x) => `<li>${esc(x)}</li>`).join('')}</${ordered ? 'ol' : 'ul'}>` : '');
+  const box = document.createElement('div');
+  box.className = 'cz-sheet cz-howsheet';
+  box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', `Cómo se hace: ${e.name}`);
+  box.innerHTML = `<div class="cz-sheet-in card cz-how-in" style="--cz-accent:${esc(e.color || '#6e8bff')}">
+    <div class="cz-how-live" id="cz-how-live" aria-live="polite"></div>
+    <div class="cz-how-head"><div class="grow"><small>Cómo se hace</small><strong>${esc(e.name)}</strong></div><button type="button" class="cz-how-x" data-close aria-label="Cerrar">✕</button></div>
+    <div class="cz-how-body">
+      ${g.intro ? `<p class="cz-how-intro">${esc(g.intro)}</p>` : ''}
+      ${e.notes && !hasGuide(e) ? `<p class="cz-how-intro cz-how-pre">${esc(e.notes)}</p>` : ''}
+      ${e.notes && hasGuide(e) ? `<div class="cz-how-tip"><b>Lo que te pide tu entrenador</b><p>${esc(e.notes)}</p></div>` : ''}
+      ${list('Paso a paso', g.pasos, true)}
+      ${list('Errores que debes evitar', g.errores)}
+      ${list('Para qué sirve', g.beneficios)}
+    </div>
+    <button type="button" class="btn primary" data-close>Volver al entreno</button>
+  </div>`;
+  box.onclick = (ev) => { if (ev.target === box || ev.target.closest('[data-close]')) closeHow(); };
+  document.body.appendChild(box);
+  const live = box.querySelector('#cz-how-live');
+  const paint = () => {
+    if (!wk || location.hash !== '#entreno') { closeHow(); return; }
+    const t = wk.timer;
+    const [cls, html] = wk.phase === 'rest' && t ? [t.running ? 'rest' : 'pause', `⏱ Descanso ${t.running ? '' : 'en pausa '}<b>${fmtClock(timerLeft())}</b> · sigue corriendo`]
+      : wk.phase === 'ask' ? ['done', '✅ <b>¡Descanso terminado!</b> · Vuelve al entreno']
+      : wk.phase === 'rest' ? ['', 'Serie hecha · tu descanso aún no ha empezado']
+      : ['', `Ahora: serie ${wk.set + 1} de ${wk.exercises[wk.ex].sets.length}`];
+    live.className = `cz-how-live ${cls}`;
+    if (live.innerHTML !== html) live.innerHTML = html;
+  };
+  paint();
+  howTick = setInterval(paint, 250);
+}
+window.addEventListener('hashchange', () => { if (location.hash !== '#entreno') closeHow(); });
 
 /* El entreno cabe siempre en una pantalla: si en este móvil no cabe todo, se va compactando por orden
  * (primero lo menos importante) hasta que entra. Niveles en styles.css (body.cz-fit-1 … cz-fit-7). */
@@ -876,6 +920,7 @@ window.addEventListener('resize', () => { if (wk && location.hash === '#entreno'
 
 function bindWorkout() {
   const on = (id, fn) => { const el = document.getElementById(id); if (el) el.onclick = fn; };
+  on('cz-how', () => openHow(wk.exercises[wk.ex]));
   const e = wk.exercises[wk.ex];
   const kg = document.getElementById('cz-kg');
   const reps = document.getElementById('cz-reps');

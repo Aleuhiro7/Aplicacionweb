@@ -2820,3 +2820,34 @@ body.pp-open { overflow: hidden; }
 .task.review .rv-ask { margin-top: 8px; }
 .task.review .rv-sent { margin-top: 6px; font-size: .85rem; color: var(--muted); }
 .task.review .rv-sent .link-btn { font-size: inherit; }
+
+/* «Cómo se hace» se toca para leer la explicación completa (el entreno sigue por detrás) */
+button.cz-wk-how { display: block; width: 100%; border: 1px solid transparent; text-align: left; font-family: inherit; cursor: pointer; overflow: hidden; -webkit-tap-highlight-color: transparent; }
+button.cz-wk-how:active { border-color: var(--cz-accent); }
+button.cz-wk-how b { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.cz-how-more { font-size: .78rem; letter-spacing: 0; text-transform: none; font-weight: 700; color: var(--cz-accent); white-space: nowrap; }
+button.cz-wk-how p { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.cz-howsheet { z-index: 70; padding: 12px; }
+.cz-how-in { max-height: calc(100dvh - 24px - env(safe-area-inset-top)); gap: 12px; padding-top: 12px; }
+.cz-how-live { padding: 8px 12px; border-radius: 10px; background: var(--surface-2); font-size: .88rem; color: var(--muted); text-align: center; }
+.cz-how-live b { color: var(--text); font-variant-numeric: tabular-nums; }
+.cz-how-live.rest b { color: var(--cz-accent); font-size: 1.05rem; }
+.cz-how-live.done { background: rgba(62, 230, 160, .16); color: #3ee6a0; }
+.cz-how-live.done b { color: #3ee6a0; }
+.cz-how-head { display: flex; align-items: flex-start; gap: 10px; }
+.cz-how-head small { display: block; font-size: .7rem; letter-spacing: .1em; text-transform: uppercase; color: var(--cz-accent); font-weight: 700; }
+.cz-how-head strong { display: block; margin-top: 2px; }
+.cz-how-x { flex: none; width: 36px; height: 36px; border-radius: 50%; border: 0; background: var(--surface-2); color: var(--text); font-size: 1rem; cursor: pointer; }
+.cz-how-body { overflow-y: auto; overscroll-behavior: contain; min-height: 0; flex: 1 1 auto; font-size: .95rem; line-height: 1.5; }
+.cz-how-body h3 { margin: 16px 0 6px; font-size: .74rem; letter-spacing: .1em; text-transform: uppercase; color: var(--cz-accent); }
+.cz-how-body ol, .cz-how-body ul { margin: 0; padding-left: 22px; display: grid; gap: 6px; }
+.cz-how-body li::marker { color: var(--cz-accent); font-weight: 700; }
+.cz-how-intro { margin: 0; color: var(--text); }
+.cz-how-tip { margin-top: 12px; padding: 9px 12px; border-radius: 10px; background: var(--surface-2); border-left: 3px solid var(--cz-accent); }
+.cz-how-tip b { display: block; font-size: .7rem; letter-spacing: .1em; text-transform: uppercase; color: var(--cz-accent); }
+.cz-how-tip p { margin: 2px 0 0; color: var(--muted); white-space: pre-line; }
+.cz-sheet-in .cz-how-body p { margin: 0; }
+.cz-sheet-in .cz-how-tip p { margin-top: 2px; }
+.cz-sheet-in.cz-how-in { background: #151b27; border: 1px solid rgba(255, 255, 255, .08); box-shadow: 0 -10px 40px rgba(0, 0, 0, .5); }
+.cz-howsheet { background: rgba(5, 8, 14, .82); }
+.cz-how-pre { white-space: pre-line; }

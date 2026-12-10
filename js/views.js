@@ -2480,7 +2480,7 @@
         exs: runExs.map((ex) => {
           const lib = ex.libraryId && Store.get('library', ex.libraryId);
           const img = lib && imgOf(lib);
-          return { id: ex.id, name: ex.name || '', sets: ex.sets || '', reps: ex.reps || '', rest: ex.rest || '', load: ex.load || '', notes: ex.notes || '', img0: img ? exImg(lib, 0) : '', img1: img ? exImg(lib, 1) : '' };
+          return { id: ex.id, name: ex.name || '', sets: ex.sets || '', reps: ex.reps || '', rest: ex.rest || '', load: ex.load || '', notes: ex.notes || '', img0: img ? exImg(lib, 0) : '', img1: img ? exImg(lib, 1) : '', ...(lib && lib.guide ? { guide: lib.guide } : {}) };
         }),
       })).filter((x) => x.exs.length),
     })) : [];
