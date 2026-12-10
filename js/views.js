@@ -3416,9 +3416,9 @@
   /* Mensaje de WhatsApp para avisar del cambio de dirección de la app, con su enlace personal a la zona. */
   function domainNoticeWa(c) {
     const first = String(c.name || '').trim().split(/\s+/)[0] || '';
-    const text = `¡Hola${first ? ` ${first}` : ''}! 👋 La app de entrenamiento estrena dirección: davidorihuelacoach.com 💪\n\n`
+    const text = `¡Hola${first ? ` ${first}` : ''}! 👋 La app de entrenamiento estrena dirección 💪\n\n`
       + 'La próxima vez que la abras te pedirá entrar otra vez con tu correo y tu contraseña (solo una vez). Todo lo tuyo sigue ahí: rutina, dieta y progreso.\n\n'
-      + `Entra desde aquí: ${portalUrl(c.portalToken)}\n\n`
+      + `Tu nuevo enlace para entrar: ${portalUrl(c.portalToken)}\n\n`
       + 'Si la tenías en la pantalla de inicio del móvil, bórrala y vuelve a añadirla desde este enlace. ¡Cualquier duda me dices!';
     return `${U.waLink(c.phone) || 'https://wa.me/'}?text=${encodeURIComponent(text)}`;
   }
