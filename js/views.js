@@ -3543,7 +3543,8 @@
             ? empty('logo', '<strong>No ves tus clientes porque no has entrado con tu cuenta de Google en este navegador.</strong><br>Tus clientes están guardados en la nube: entra y aparecerán.',
               `<div class="actions" style="justify-content:center;margin-top:16px">
                  <button class="btn primary" data-sync="login">${U.icon('cloud')}Entrar con Google</button>
-               </div>`)
+               </div>
+               <p class="client-door">¿Eres cliente? Esta es la app del entrenador.<br><a class="btn" href="cliente.html">Ir a mi zona de entrenamiento ›</a></p>`)
             : empty('logo', '<strong>Aún no tienes clientes.</strong><br>Empieza añadiendo tu primer cliente o explora la aplicación con datos de ejemplo.',
             `<div class="actions" style="justify-content:center;margin-top:16px">
                <button class="btn primary" data-action="new-client">${U.icon('plus')}Añadir cliente</button>

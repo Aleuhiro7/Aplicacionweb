@@ -2851,3 +2851,5 @@ button.cz-wk-how p { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-or
 .cz-sheet-in.cz-how-in { background: #151b27; border: 1px solid rgba(255, 255, 255, .08); box-shadow: 0 -10px 40px rgba(0, 0, 0, .5); }
 .cz-howsheet { background: rgba(5, 8, 14, .82); }
 .cz-how-pre { white-space: pre-line; }
+.client-door { margin: 22px auto 0; padding-top: 16px; border-top: 1px solid var(--border, rgba(255,255,255,.08)); max-width: 340px; text-align: center; color: var(--muted); font-size: .9rem; line-height: 1.5; }
+.client-door .btn { margin-top: 10px; }
