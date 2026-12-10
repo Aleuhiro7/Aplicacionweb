@@ -4,10 +4,10 @@
 
   const { esc, fmtDate, fmtMoney, fmtNum, today, avatar } = U;
   const money = (n) => fmtMoney(n, Store.settings.currency);
-  // Base de los enlaces para clientes. Desde gestion.<dominio> (la app del entrenador) los enlaces
-  // siempre llevan al dominio principal, que es donde está la zona de los clientes.
-  const publicBase = () => (/^gestion\./.test(location.hostname)
-    ? `https://${location.hostname.replace(/^gestion\./, '')}/`
+  // Base de los enlaces para clientes: en el dominio real siempre app.davidorihuelacoach.com (la app
+  // de los clientes), se abra el panel desde donde se abra; en pruebas locales, la misma carpeta.
+  const publicBase = () => (/(^|\.)davidorihuelacoach\.com$/.test(location.hostname)
+    ? 'https://app.davidorihuelacoach.com/'
     : location.href.split('#')[0]);
 
   /* ---------- Catálogos ---------- */
@@ -2473,7 +2473,7 @@
    * Cada cliente con zona tiene un código (c.portalToken). En la nube (portal/{código}) se publica lo que ve:
    * su rutina (con fotos, series y descansos), su dieta y la guía. Se vuelve a publicar sola cuando cambias
    * algo de ese cliente. El cliente entra con su correo y su contraseña (los crea al abrir la invitación). */
-  const portalUrl = (token) => new URL(`cliente.html?c=${token}`, publicBase()).href;
+  const portalUrl = (token) => (/^https:\/\/app\./.test(publicBase()) ? `${publicBase()}?c=${token}` : new URL(`cliente.html?c=${token}`, publicBase()).href);
 
   function portalPayload(c) {
     const r = !c.noTraining && Store.routineFor(c.id);
@@ -3645,12 +3645,12 @@
       .sort((a, b) => (a.r.sentAt > b.r.sentAt ? 1 : -1));
     const rvKind = (r) => (r.first || r.tipo === 'inicial' ? 'medidas iniciales' : r.tipo === 'seguimiento' ? 'seguimiento' : 'revisión');
     const ago = (date) => { const n = U.daysBetween(date, today()); return n <= 0 ? 'hoy' : n === 1 ? 'ayer' : `hace ${n} días`; };
-    // Aviso del cambio de dirección de la app (davidorihuelacoach.com): un botón por cliente con zona que abre
+    // Aviso del cambio de dirección de la app (app.davidorihuelacoach.com): un botón por cliente con zona que abre
     // WhatsApp con el mensaje y su enlace personal. Al pulsarlo queda como avisado y desaparece.
-    const domainNotice = d.clients.filter((c) => (c.status || 'activo') === 'activo' && c.portalToken && !c.domainNoticeAt && !isOmitted(`nueva-direccion:${c.id}`));
+    const domainNotice = d.clients.filter((c) => (c.status || 'activo') === 'activo' && c.portalToken && !c.appNoticeAt && !isOmitted(`nueva-direccion:${c.id}`));
     const alertSections = [
       section('nueva-direccion', '🌐 Avisar de la nueva dirección de la app', domainNotice.length, domainNotice.length > 1 ? '<button class="btn sm" data-action="domain-notice-all">Ya están todos avisados</button>' : '',
-        `<p class="muted" style="margin:4px 0 0">La app ahora está en <b>davidorihuelacoach.com</b>. Mándale a cada uno su enlace nuevo: tendrán que volver a entrar con su correo y contraseña una vez.</p>
+        `<p class="muted" style="margin:4px 0 0">La app de entrenamiento ahora está en <b>app.davidorihuelacoach.com</b>. Mándale a cada uno su enlace nuevo: tendrán que volver a entrar con su correo y contraseña una vez.</p>
         <ul class="list task-list">${domainNotice.map((c) => `
           <li class="task review">
             ${avatar(c)}
@@ -5729,9 +5729,9 @@
     'export-csv': () => exportCSV(),
     'sample-data': () => loadSample(),
     'enable-notifications': () => enableNotifications(),
-    'domain-notice': (d, el) => { if (el && el.href) window.open(el.href, '_blank', 'noopener'); setTimeout(() => { Store.update('clients', d.client, { domainNoticeAt: today() }); App.render(); }, 300); },
+    'domain-notice': (d, el) => { if (el && el.href) window.open(el.href, '_blank', 'noopener'); setTimeout(() => { Store.update('clients', d.client, { appNoticeAt: today() }); App.render(); }, 300); },
     'domain-notice-all': () => {
-      Store.data.clients.filter((c) => c.portalToken && !c.domainNoticeAt).forEach((c) => Store.update('clients', c.id, { domainNoticeAt: today() }));
+      Store.data.clients.filter((c) => c.portalToken && !c.appNoticeAt).forEach((c) => Store.update('clients', c.id, { appNoticeAt: today() }));
       App.render();
     },
     'bday-greet': (d, el) => {
