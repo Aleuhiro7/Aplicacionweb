@@ -4,6 +4,11 @@
 
   const { esc, fmtDate, fmtMoney, fmtNum, today, avatar } = U;
   const money = (n) => fmtMoney(n, Store.settings.currency);
+  // Base de los enlaces para clientes. Desde gestion.<dominio> (la app del entrenador) los enlaces
+  // siempre llevan al dominio principal, que es donde está la zona de los clientes.
+  const publicBase = () => (/^gestion\./.test(location.hostname)
+    ? `https://${location.hostname.replace(/^gestion\./, '')}/`
+    : location.href.split('#')[0]);
 
   /* ---------- Catálogos ---------- */
   const CLIENT_STATUS = {
@@ -2468,7 +2473,7 @@
    * Cada cliente con zona tiene un código (c.portalToken). En la nube (portal/{código}) se publica lo que ve:
    * su rutina (con fotos, series y descansos), su dieta y la guía. Se vuelve a publicar sola cuando cambias
    * algo de ese cliente. El cliente entra con su correo y su contraseña (los crea al abrir la invitación). */
-  const portalUrl = (token) => new URL(`cliente.html?c=${token}`, location.href.split('#')[0]).href;
+  const portalUrl = (token) => new URL(`cliente.html?c=${token}`, publicBase()).href;
 
   function portalPayload(c) {
     const r = !c.noTraining && Store.routineFor(c.id);
@@ -2983,7 +2988,7 @@
     });
   }
 
-  const planUrl = (kind, token) => new URL(`${PLAN_KIND[kind].page}?t=${token}`, location.href.split('#')[0]).href;
+  const planUrl = (kind, token) => new URL(`${PLAN_KIND[kind].page}?t=${token}`, publicBase()).href;
 
   async function copyText(text, msg) {
     try {
@@ -3121,7 +3126,7 @@
       UI.toast(`No se ha podido crear el enlace: ${e.code || e.message || e}`);
       return;
     }
-    const url = new URL(`alimentacion.html?t=${token}`, location.href.split('#')[0]).href;
+    const url = new URL(`alimentacion.html?t=${token}`, publicBase()).href;
     const text = `Hola ${c.name.split(' ')[0]}, soy ${coach}. Para prepararte la dieta a tu gusto, dime cuántas comidas quieres hacer, tus alimentos favoritos y qué suplementos quieres tomar. Son 3 minutos:\n${url}`;
     const wa = `${U.waLink(c.phone) || 'https://wa.me/'}?text=${encodeURIComponent(text)}`;
     if (win) win.location.href = wa; else window.open(wa, '_blank');
@@ -3544,7 +3549,7 @@
               `<div class="actions" style="justify-content:center;margin-top:16px">
                  <button class="btn primary" data-sync="login">${U.icon('cloud')}Entrar con Google</button>
                </div>
-               <p class="client-door">¿Eres cliente? Esta es la app del entrenador.<br><a class="btn" href="cliente.html">Ir a mi zona de entrenamiento ›</a></p>`)
+               <p class="client-door">¿Eres cliente? Esta es la app del entrenador.<br><a class="btn" href="${new URL('cliente.html', publicBase()).href}">Ir a mi zona de entrenamiento ›</a></p>`)
             : empty('logo', '<strong>Aún no tienes clientes.</strong><br>Empieza añadiendo tu primer cliente o explora la aplicación con datos de ejemplo.',
             `<div class="actions" style="justify-content:center;margin-top:16px">
                <button class="btn primary" data-action="new-client">${U.icon('plus')}Añadir cliente</button>
@@ -4893,7 +4898,7 @@
       });
       return;
     }
-    const url = new URL(`cuestionario.html?t=${token}`, location.href.split('#')[0]).href;
+    const url = new URL(`cuestionario.html?t=${token}`, publicBase()).href;
     const coach = (Store.settings.trainerName || 'David Orihuela').split(' ')[0];
     const text = `Hola ${c.name.split(' ')[0]}, soy ${coach}. Para preparar tu plan necesito conocerte un poco mejor. Rellena este cuestionario, son solo unos minutos:\n${url}\n¡Muchas gracias!`;
     const wa = `${U.waLink(c.phone) || 'https://wa.me/'}?text=${encodeURIComponent(text)}`;
@@ -4951,7 +4956,7 @@
       return;
     }
     const page = first ? 'medidas' : sinFotos ? 'seguimiento' : 'revision'; // (cada una con su vista previa en WhatsApp)
-    const url = new URL(`${page}.html?t=${token}`, location.href.split('#')[0]).href;
+    const url = new URL(`${page}.html?t=${token}`, publicBase()).href;
     const n = c.name.split(' ')[0];
     const text = first
       ? `Hola ${n}, soy ${coach}. Para empezar necesito tu punto de partida: tu peso, tu cintura y 3 fotos (de frente, de lado y de espaldas). En el enlace te explico cómo hacerlo, son 5 minutos:\n${url}`
@@ -5107,7 +5112,7 @@
   const prospectQuestions = (name, phone) => [name ? '' : FORM_ID_QUESTIONS[0], phone ? '' : FORM_ID_QUESTIONS[1]].filter(Boolean)
     .concat(questions().filter((q) => !/^\s*(¿\s*)?(cu[aá]l es tu )?nombre/i.test(q)));
   const newToken = () => [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join('');
-  const formUrl = (token) => new URL(`cuestionario.html?t=${token}`, location.href.split('#')[0]).href;
+  const formUrl = (token) => new URL(`cuestionario.html?t=${token}`, publicBase()).href;
   const coachFirst = () => (Store.settings.trainerName || 'David Orihuela').split(' ')[0];
   function formMessage(f) {
     const hi = f.name ? `Hola ${f.name.split(' ')[0]}` : 'Hola';
