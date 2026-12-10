@@ -3423,8 +3423,10 @@
     const first = String(c.name || '').trim().split(/\s+/)[0] || '';
     const text = `¡Hola${first ? ` ${first}` : ''}! 👋 La app de entrenamiento estrena dirección 💪\n\n`
       + 'La próxima vez que la abras te pedirá entrar otra vez con tu correo y tu contraseña (solo una vez). Todo lo tuyo sigue ahí: rutina, dieta y progreso.\n\n'
-      + `Tu nuevo enlace para entrar: ${portalUrl(c.portalToken)}\n\n`
-      + 'Si la tenías en la pantalla de inicio del móvil, bórrala y vuelve a añadirla desde este enlace. ¡Cualquier duda me dices!';
+      + `📲 Tu app de entrenamiento: ${portalUrl(c.portalToken)}\n\n`
+      + 'Si la tenías en la pantalla de inicio del móvil, bórrala y vuelve a añadirla desde este enlace.\n\n'
+      + '🌐 Y estrenamos página web, échale un vistazo: https://davidorihuelacoach.com\n\n'
+      + '¡Cualquier duda me dices!';
     return `${U.waLink(c.phone) || 'https://wa.me/'}?text=${encodeURIComponent(text)}`;
   }
   function birthdayWa(c) {
