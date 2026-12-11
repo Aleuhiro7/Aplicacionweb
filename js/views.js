@@ -1893,6 +1893,47 @@
    * Hoja de la dieta para imprimir o guardar como PDF (A4, en claro): portada, una página por
    * comida (centrada) y, si hay, una página de indicaciones.
    */
+  /** Reparto del «plato improvisado» según los macros de la dieta: ¼ de verdura y el resto entre proteína
+   *  e hidrato según los gramos de la dieta; la grasa, según su porcentaje. Lo usan el PDF y la app del cliente. */
+  function plateParts(d) {
+    const sp = d && d.targets && Number(d.targets.kcal) > 0 ? macroSplit(d.targets) : null;
+    const gP = sp ? (sp.find((m) => m.key === 'protein') || {}).grams || 0 : 1;
+    const gH = sp ? (sp.find((m) => m.key === 'carbs') || {}).grams || 0 : 1;
+    const fatPct = sp ? (sp.find((m) => m.key === 'fat') || {}).pct || 0 : 25;
+    const VEG = 0.25;
+    let shP = gP + gH > 0 ? (1 - VEG) * (gP / (gP + gH)) : 0.375;
+    shP = Math.min(0.6, Math.max(0.25, Math.round(shP * 20) / 20)); // entre ¼ y 60 %, en pasos de 5 %
+    const shH = Math.max(0, 1 - VEG - shP);
+    const fatTip = fatPct >= 35 ? 'Grasa generosa: aceite de oliva, aguacate, frutos secos o huevo entero (tu dieta lleva bastante grasa).'
+      : fatPct <= 20 ? 'Solo un chorrito de aceite: tu dieta lleva poca grasa, evita fritos y salsas.'
+      : 'Un chorrito de aceite de oliva, unas aceitunas o un poco de aguacate.';
+    return { sp, shP, VEG, shH, fatTip };
+  }
+
+  /** La dieta en datos para la app del cliente, que la dibuja con su propio diseño (el PDF sigue saliendo de dietSheet). */
+  function dietData(c, d) {
+    const meals = (d.meals || []).filter((m) => (m.items || []).length || m.vegFree);
+    const { shP, VEG, shH, fatTip } = plateParts(d);
+    const weights = Store.measurementsFor(c.id).filter((m) => Number(m.weight) > 0);
+    const lastW = weights[weights.length - 1];
+    return {
+      meals: meals.map((m) => ({
+        name: m.name || '',
+        vegFree: !!m.vegFree,
+        groups: mealGroups(m).map((g) => ({
+          key: g.key,
+          label: ROLE_LABEL[g.key] || '',
+          tone: groupTone(g) || '',
+          many: g.key !== 'extra' && g.rows.length > 1,
+          rows: g.rows.map((r) => ({ g: fmtNum(Number(r.it.grams) || 0, 0), u: unitOf(r.f), n: r.f.name, ck: cookedGrams(r.f, r.it.grams) || 0 })),
+        })),
+      })),
+      plate: { p: shP, v: VEG, h: shH, fatTip },
+      water: { l: waterLiters(c.id), why: lastW ? `Según tu peso (${fmtNum(lastW.weight)} kg)${Number(c.height) > 0 ? ` y tu altura (${fmtNum(c.height, 0)} cm)` : ''}` : '' },
+      supps: suppLines(d).map((x) => { const [name, ...rest] = x.split(/\s[·:\-–]\s|:\s/); return { n: name, d: rest.join(' · ') }; }),
+    };
+  }
+
   function dietSheet(c, d) {
     const meals = (d.meals || []).filter((m) => (m.items || []).length || m.vegFree);
     const anyOptions = meals.some((m) => mealGroups(m).some((g) => g.key !== 'extra' && g.rows.length > 1));
@@ -1993,14 +2034,7 @@
     n += meals.length;
     // Plato improvisado a la medida de sus macros: ¼ de verdura y el resto del plato repartido entre proteína e
     // hidrato según los gramos de su dieta; la grasa, según su porcentaje.
-    const sp = d && d.targets && Number(d.targets.kcal) > 0 ? macroSplit(d.targets) : null;
-    const gP = sp ? (sp.find((m) => m.key === 'protein') || {}).grams || 0 : 1;
-    const gH = sp ? (sp.find((m) => m.key === 'carbs') || {}).grams || 0 : 1;
-    const fatPct = sp ? (sp.find((m) => m.key === 'fat') || {}).pct || 0 : 25;
-    const VEG = 0.25;
-    let shP = gP + gH > 0 ? (1 - VEG) * (gP / (gP + gH)) : 0.375;
-    shP = Math.min(0.6, Math.max(0.25, Math.round(shP * 20) / 20)); // entre ¼ y 60 %, en pasos de 5 %
-    const shH = Math.max(0, 1 - VEG - shP);
+    const { sp, shP, VEG, shH, fatTip } = plateParts(d);
     const pctTxt = (x) => `${Math.round(x * 100)} %`;
     const arc = (a0, a1, color) => {
       if (a1 - a0 <= 0.0001) return '';
@@ -2009,9 +2043,6 @@
     };
     const lbl = (a0, a1, t) => { const m = (a0 + a1) / 2; return a1 - a0 < 0.06 ? '' : `<text x="${(100 + 55 * Math.sin(m * 2 * Math.PI)).toFixed(1)}" y="${(104 - 55 * Math.cos(m * 2 * Math.PI)).toFixed(1)}" text-anchor="middle" class="ds-pl">${t}</text>`; };
     const s1 = shP; const s2 = shP + VEG;
-    const fatTip = fatPct >= 35 ? 'Grasa generosa: aceite de oliva, aguacate, frutos secos o huevo entero (tu dieta lleva bastante grasa).'
-      : fatPct <= 20 ? 'Solo un chorrito de aceite: tu dieta lleva poca grasa, evita fritos y salsas.'
-      : 'Un chorrito de aceite de oliva, unas aceitunas o un poco de aguacate.';
     const plate = `<div class="ds-plate">
         <svg viewBox="0 0 200 200" class="ds-plate-svg" aria-hidden="true">
           <circle cx="100" cy="100" r="96" fill="rgba(255,255,255,.08)" stroke="rgba(255,255,255,.18)" stroke-width="2"/>
@@ -2513,6 +2544,7 @@
       // Sonido de fin de descanso grabado por el entrenador (vacío = campanilla).
       alarmAudio: Store.settings.alarmAudio || '',
       dietHtml: d && dietSendable(d) ? dietSheet(c, d) : '',
+      dietJson: d && dietSendable(d) ? JSON.stringify(dietData(c, d)) : '',
     };
   }
 

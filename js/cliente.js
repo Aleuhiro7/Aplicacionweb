@@ -317,7 +317,8 @@ function render() {
   bindInstall();
   const rf = document.getElementById('cz-refresh');
   if (rf) rf.onclick = () => { rf.classList.add('spin'); refreshNow(true); };
-  if (tab === 'dieta' && portal.dietHtml) setupDiet();
+  if (tab === 'dieta' && portal.dietHtml && !dietData()) setupDiet();
+  if (tab === 'dieta') setupDietNav();
   if (tab === 'diario') bindDiary();
   if (main && tab === 'rutina') requestAnimationFrame(fitDayCards);
   root.querySelectorAll('[data-guide]').forEach((b) => { b.onclick = () => openPanel(guideFull(b.dataset.guide)); });
@@ -487,10 +488,97 @@ function sanitize(html) {
   return box.innerHTML;
 }
 
+/** Tarjeta resumen de la dieta: kcal, mantenimiento, diferencia y macros (en «Tus datos» y en «Dieta»). */
+function dietSummaryCard(dt) {
+  if (!dt) return '';
+  const diff = dt.maintenance ? dt.kcal - dt.maintenance : null;
+  const kind = diff === null ? '' : Math.abs(diff) < 50 ? 'Mantenimiento' : diff < 0 ? 'Déficit' : 'Superávit';
+  const mk = [['Proteínas', dt.protein, 4, '#6e8bff'], ['Hidratos', dt.carbs, 4, '#22d3ee'], ['Grasas', dt.fat, 9, '#3ee6a0']];
+  const totK = mk.reduce((t, [, g, f]) => t + g * f, 0) || 1;
+  return `<section class="cz-dietcard card">
+    <div class="cz-train-head"><span class="cz-metric-l">Tu dieta</span>${kind ? `<small class="cz-kind ${kind === 'Déficit' ? 'def' : kind === 'Superávit' ? 'sup' : ''}">${kind}</small>` : ''}</div>
+    <div class="cz-kcal3">
+      <div><strong>${dt.maintenance ? dt.maintenance.toLocaleString('es-ES') : '—'}</strong><small>mantenimiento</small></div>
+      <div class="main"><strong>${dt.kcal.toLocaleString('es-ES')}</strong><small>kcal de tu dieta</small></div>
+      <div><strong class="${diff < 0 ? 'def' : diff > 0 ? 'sup' : ''}">${diff === null ? '—' : `${diff > 0 ? '+' : diff < 0 ? '−' : ''}${Math.abs(diff).toLocaleString('es-ES')}`}</strong><small>kcal diferencia</small></div>
+    </div>
+    ${diff !== null && Math.abs(diff) >= 50 ? `<p class="cz-estimate ${diff < 0 ? 'def' : 'sup'}">Estimación: <b>${diff < 0 ? '−' : '+'}${fmtKg(Math.round((Math.abs(diff) * 7 / 7700) * 100) / 100)} kg por semana</b> <small>(≈ ${fmtKg(Math.round(Math.abs(diff) * 30 / 7700 * 10) / 10)} kg al mes)</small></p>` : ''}
+    <div class="cz-macrobar">${mk.map(([, g, f, col]) => `<i style="flex:${(g * f) / totK};background:${col}"></i>`).join('')}</div>
+    <div class="cz-macros">${mk.map(([l, g, , col]) => `<div><b style="color:${col}">${g} g</b><small>${l}</small></div>`).join('')}</div>
+  </section>`;
+}
+
+function dietData() {
+  try { return portal.dietJson ? JSON.parse(portal.dietJson) : null; } catch (e) { return null; }
+}
+
 function dietView() {
-  if (!portal.dietHtml) return '<section class="card cz-card"><p class="muted">Tu entrenador está preparando tu dieta. Cuando esté lista, la verás aquí.</p></section>';
-  return `<div id="cz-diet" class="pv-pages">${sanitize(portal.dietHtml)}</div>
-`;
+  if (!portal.dietHtml && !portal.dietJson) return '<section class="card cz-card"><p class="muted">Tu entrenador está preparando tu dieta. Cuando esté lista, la verás aquí.</p></section>';
+  const D = dietData();
+  // Zonas publicadas antes de este cambio: se ven las páginas del PDF hasta que el entrenador vuelva a publicar.
+  if (!D) return `<div id="cz-diet" class="pv-pages">${sanitize(portal.dietHtml)}</div>`;
+  let st = {};
+  try { st = JSON.parse(portal.statsJson || '{}'); } catch (e) { st = {}; }
+  const color = (c) => (/^#[0-9a-f]{3,8}$/i.test(c || '') ? c : '');
+  const anyMany = D.meals.some((m) => m.groups.some((g) => g.many));
+  const chips = D.meals.length > 1 ? `<nav class="cz-dt-nav">${D.meals.map((m, i) => `<a href="#cz-meal-${i}" data-meal="${i}">${esc(m.name)}</a>`).join('')}<a href="#cz-dt-plate" data-meal="plate">Plato</a><a href="#cz-dt-water" data-meal="water">Agua</a></nav>` : '';
+  const meals = D.meals.map((m, i) => `<section class="card cz-dt-meal" id="cz-meal-${i}">
+      <header class="cz-dt-head"><span class="cz-dt-n">${i + 1}</span><h2>${esc(m.name)}</h2></header>
+      ${m.groups.map((g) => `<div class="cz-dt-group cz-dt-${esc(g.key)}"${color(g.tone) ? ` style="--tone:${color(g.tone)}"` : ''}>
+        <div class="cz-dt-glabel"><i></i><b>${esc(g.label)}</b>${g.many ? `<em>${g.rows.length} opciones · elige una</em>` : g.key === 'extra' ? '<em>además</em>' : ''}</div>
+        ${g.rows.map((r, j) => `${g.many && j ? '<div class="cz-dt-or">o</div>' : ''}<div class="cz-dt-item"><span class="cz-dt-g">${esc(r.g)}<small>${esc(r.u)}</small></span><span class="cz-dt-name">${esc(r.n)}${r.ck ? `<small>≈ ${esc(String(r.ck))} g ya cocinado</small>` : ''}</span></div>`).join('')}
+      </div>`).join('')}
+      ${m.vegFree ? '<div class="cz-dt-veg"><span>🥗</span><div><b>Verdura libre</b>Puedes añadir hasta 150 g de verdura, la que quieras.</div></div>' : ''}
+    </section>`).join('');
+  const P = D.plate || {};
+  const pct = (x) => `${Math.round((x || 0) * 100)} %`;
+  const arc = (a0, a1, col) => {
+    if (a1 - a0 <= 0.0001) return '';
+    const pt = (a) => [100 + 88 * Math.sin(a * 2 * Math.PI), 100 - 88 * Math.cos(a * 2 * Math.PI)].map((v) => v.toFixed(1)).join(' ');
+    return `<path d="M100 100 L${pt(a0)} A88 88 0 ${a1 - a0 > 0.5 ? 1 : 0} 1 ${pt(a1)} Z" fill="${col}" stroke="#121722" stroke-width="2"/>`;
+  };
+  const lbl = (a0, a1, t) => { const mid = (a0 + a1) / 2; return a1 - a0 < 0.06 ? '' : `<text x="${(100 + 55 * Math.sin(mid * 2 * Math.PI)).toFixed(1)}" y="${(106 - 55 * Math.cos(mid * 2 * Math.PI)).toFixed(1)}" text-anchor="middle">${t}</text>`; };
+  const s1 = P.p || 0, s2 = s1 + (P.v || 0);
+  const plate = `<section class="card cz-dt-meal" id="cz-dt-plate">
+      <header class="cz-dt-head"><span class="cz-dt-n">🍽️</span><h2>Tu plato improvisado</h2></header>
+      <p class="cz-dt-note">Para cuando comas fuera o tengas que improvisar: divide el plato en estas partes y no te equivocarás.</p>
+      <div class="cz-dt-plate">
+        <svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="96" fill="rgba(255,255,255,.06)" stroke="rgba(255,255,255,.16)" stroke-width="2"/>${arc(0, s1, '#f87171')}${arc(s1, s2, '#4ade80')}${arc(s2, 1, '#fb923c')}${lbl(0, s1, pct(P.p))}${lbl(s1, s2, pct(P.v))}${lbl(s2, 1, pct(P.h))}</svg>
+        <ul class="cz-dt-legend">
+          <li style="--tone:#f87171"><b>${pct(P.p)} Proteína</b><span>Pollo, pavo, ternera magra, pescado, huevos, tofu…</span></li>
+          <li style="--tone:#4ade80"><b>${pct(P.v)} Verdura</b><span>Ensalada, verduras a la plancha, al horno o al vapor.</span></li>
+          ${P.h > 0 ? `<li style="--tone:#fb923c"><b>${pct(P.h)} Hidrato</b><span>Arroz, pasta, patata, pan integral, legumbres…</span></li>` : ''}
+          <li style="--tone:#facc15"><b>+ Grasa</b><span>${esc(P.fatTip || '')}</span></li>
+        </ul>
+      </div>
+    </section>`;
+  const W = D.water || {};
+  const water = `<section class="card cz-dt-meal" id="cz-dt-water">
+      <header class="cz-dt-head"><span class="cz-dt-n">💧</span><h2>${(D.supps || []).length ? 'Agua y suplementación' : 'Hidratación'}</h2></header>
+      <div class="cz-dt-water"><b>${String(W.l || 2.5).replace('.', ',')} L</b><span>de agua al día${W.why ? ` · ${esc(W.why)}` : ''}</span></div>
+      <ul class="cz-dt-tips">
+        <li>Empieza el día con un vaso de agua al levantarte.</li>
+        <li>Ten siempre una botella a mano y rellénala.</li>
+        <li>Bebe un vaso con cada comida.</li>
+        <li>Añade 500-750 ml por cada hora de entrenamiento.</li>
+      </ul>
+      ${(D.supps || []).length ? `<h3 class="cz-dt-sub">Suplementación</h3><ul class="cz-dt-supps">${D.supps.map((x) => `<li><b>${esc(x.n)}</b>${x.d ? `<span>${esc(x.d)}</span>` : ''}</li>`).join('')}</ul>` : ''}
+    </section>`;
+  return `${dietSummaryCard(st.diet)}
+    ${chips}
+    ${anyMany ? '<p class="cz-dt-hint">Donde hay varias opciones, elige solo una: las cantidades ya son equivalentes.</p>' : ''}
+    ${meals}${plate}${water}`;
+}
+
+/** Botones de las comidas: llevan a cada tarjeta sin tocar la dirección (#dieta). */
+function setupDietNav() {
+  document.querySelectorAll('.cz-dt-nav a').forEach((a) => {
+    a.onclick = (e) => {
+      e.preventDefault();
+      const t = document.getElementById(a.getAttribute('href').slice(1));
+      if (t) window.scrollTo({ top: t.getBoundingClientRect().top + window.scrollY - 70, behavior: 'smooth' });
+    };
+  });
 }
 
 function setupDiet() {
@@ -1270,25 +1358,7 @@ function statsView() {
   }
   const maxB = Math.max(3, ...bars);
   const last = workouts[0];
-  const dt = st.diet;
-  let dietCard = '';
-  if (dt) {
-    const diff = dt.maintenance ? dt.kcal - dt.maintenance : null;
-    const kind = diff === null ? '' : Math.abs(diff) < 50 ? 'Mantenimiento' : diff < 0 ? 'Déficit' : 'Superávit';
-    const mk = [['Proteínas', dt.protein, 4, '#6e8bff'], ['Hidratos', dt.carbs, 4, '#22d3ee'], ['Grasas', dt.fat, 9, '#3ee6a0']];
-    const totK = mk.reduce((t, [, g, f]) => t + g * f, 0) || 1;
-    dietCard = `<section class="cz-dietcard card">
-      <div class="cz-train-head"><span class="cz-metric-l">Tu dieta</span>${kind ? `<small class="cz-kind ${kind === 'Déficit' ? 'def' : kind === 'Superávit' ? 'sup' : ''}">${kind}</small>` : ''}</div>
-      <div class="cz-kcal3">
-        <div><strong>${dt.maintenance ? dt.maintenance.toLocaleString('es-ES') : '—'}</strong><small>mantenimiento</small></div>
-        <div class="main"><strong>${dt.kcal.toLocaleString('es-ES')}</strong><small>kcal de tu dieta</small></div>
-        <div><strong class="${diff < 0 ? 'def' : diff > 0 ? 'sup' : ''}">${diff === null ? '—' : `${diff > 0 ? '+' : diff < 0 ? '−' : ''}${Math.abs(diff).toLocaleString('es-ES')}`}</strong><small>kcal diferencia</small></div>
-      </div>
-      ${diff !== null && Math.abs(diff) >= 50 ? `<p class="cz-estimate ${diff < 0 ? 'def' : 'sup'}">Estimación: <b>${diff < 0 ? '−' : '+'}${fmtKg(Math.round((Math.abs(diff) * 7 / 7700) * 100) / 100)} kg por semana</b> <small>(≈ ${fmtKg(Math.round(Math.abs(diff) * 30 / 7700 * 10) / 10)} kg al mes)</small></p>` : ''}
-      <div class="cz-macrobar">${mk.map(([, g, f, col]) => `<i style="flex:${(g * f) / totK};background:${col}"></i>`).join('')}</div>
-      <div class="cz-macros">${mk.map(([l, g, , col]) => `<div><b style="color:${col}">${g} g</b><small>${l}</small></div>`).join('')}</div>
-    </section>`;
-  }
+  const dietCard = dietSummaryCard(st.diet);
   return `<div class="cz-metrics">
       ${metric('Peso', wts, 'kg', '#6e8bff')}
       ${metric('Cintura', wsts, 'cm', '#22d3ee')}
