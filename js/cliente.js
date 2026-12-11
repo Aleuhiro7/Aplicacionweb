@@ -317,7 +317,6 @@ function render() {
   bindInstall();
   const rf = document.getElementById('cz-refresh');
   if (rf) rf.onclick = () => { rf.classList.add('spin'); refreshNow(true); };
-  if (tab === 'dieta' && portal.dietHtml) setupDiet();
   if (tab === 'diario') bindDiary();
   if (main && tab === 'rutina') requestAnimationFrame(fitDayCards);
   root.querySelectorAll('[data-guide]').forEach((b) => { b.onclick = () => openPanel(guideFull(b.dataset.guide)); });
@@ -489,8 +488,10 @@ function sanitize(html) {
 
 function dietView() {
   if (!portal.dietHtml) return '<section class="card cz-card"><p class="muted">Tu entrenador está preparando tu dieta. Cuando esté lista, la verás aquí.</p></section>';
-  return `<div id="cz-diet" class="pv-pages">${sanitize(portal.dietHtml)}</div>
-`;
+  // La misma hoja del PDF, pero seguida en la pantalla: sin páginas, sin portada ni números de página.
+  // Sin las clases de densidad: aquí no hace falta apretar nada para que quepa en una hoja.
+  const html = sanitize(portal.dietHtml).replace(/\sds-(?:dense-info|xdense|dense|sparse)(?=[\s"])/g, '');
+  return `<div id="cz-diet" class="cz-dietflow">${html}</div>`;
 }
 
 function setupDiet() {
