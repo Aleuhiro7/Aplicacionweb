@@ -522,8 +522,9 @@ function dietView() {
   const color = (c) => (/^#[0-9a-f]{3,8}$/i.test(c || '') ? c : '');
   const anyMany = D.meals.some((m) => m.groups.some((g) => g.many));
   const chips = D.meals.length > 1 ? `<nav class="cz-dt-nav">${D.meals.map((m, i) => `<a href="#cz-meal-${i}" data-meal="${i}">${esc(m.name)}</a>`).join('')}<a href="#cz-dt-plate" data-meal="plate">Plato</a><a href="#cz-dt-water" data-meal="water">Agua</a></nav>` : '';
-  const meals = D.meals.map((m, i) => `<section class="card cz-dt-meal" id="cz-meal-${i}">
-      <header class="cz-dt-head"><span class="cz-dt-n">${i + 1}</span><h2>${esc(m.name)}</h2></header>
+  const ICON = (n) => (/desayuno/i.test(n) ? '☀️' : /media ma|almuerzo/i.test(n) ? '🍎' : /comida/i.test(n) ? '🍽️' : /merienda/i.test(n) ? '🥪' : /cena/i.test(n) ? '🌙' : /pre|post|entren/i.test(n) ? '💪' : '🍴');
+  const meals = D.meals.map((m, i) => `<section class="cz-dt-meal" id="cz-meal-${i}">
+      <header class="cz-dt-head"><span class="cz-dt-n">${ICON(m.name)}</span><h2>${esc(m.name)}</h2></header>
       ${m.groups.map((g) => `<div class="cz-dt-group cz-dt-${esc(g.key)}"${color(g.tone) ? ` style="--tone:${color(g.tone)}"` : ''}>
         <div class="cz-dt-glabel"><i></i><b>${esc(g.label)}</b>${g.many ? `<em>${g.rows.length} opciones · elige una</em>` : g.key === 'extra' ? '<em>además</em>' : ''}</div>
         ${g.rows.map((r, j) => `${g.many && j ? '<div class="cz-dt-or">o</div>' : ''}<div class="cz-dt-item"><span class="cz-dt-g">${esc(r.g)}<small>${esc(r.u)}</small></span><span class="cz-dt-name">${esc(r.n)}${r.ck ? `<small>≈ ${esc(String(r.ck))} g ya cocinado</small>` : ''}</span></div>`).join('')}
@@ -539,7 +540,7 @@ function dietView() {
   };
   const lbl = (a0, a1, t) => { const mid = (a0 + a1) / 2; return a1 - a0 < 0.06 ? '' : `<text x="${(100 + 55 * Math.sin(mid * 2 * Math.PI)).toFixed(1)}" y="${(106 - 55 * Math.cos(mid * 2 * Math.PI)).toFixed(1)}" text-anchor="middle">${t}</text>`; };
   const s1 = P.p || 0, s2 = s1 + (P.v || 0);
-  const plate = `<section class="card cz-dt-meal" id="cz-dt-plate">
+  const plate = `<section class="cz-dt-meal" id="cz-dt-plate">
       <header class="cz-dt-head"><span class="cz-dt-n">🍽️</span><h2>Tu plato improvisado</h2></header>
       <p class="cz-dt-note">Para cuando comas fuera o tengas que improvisar: divide el plato en estas partes y no te equivocarás.</p>
       <div class="cz-dt-plate">
@@ -553,7 +554,7 @@ function dietView() {
       </div>
     </section>`;
   const W = D.water || {};
-  const water = `<section class="card cz-dt-meal" id="cz-dt-water">
+  const water = `<section class="cz-dt-meal" id="cz-dt-water">
       <header class="cz-dt-head"><span class="cz-dt-n">💧</span><h2>${(D.supps || []).length ? 'Agua y suplementación' : 'Hidratación'}</h2></header>
       <div class="cz-dt-water"><b>${String(W.l || 2.5).replace('.', ',')} L</b><span>de agua al día${W.why ? ` · ${esc(W.why)}` : ''}</span></div>
       <ul class="cz-dt-tips">
