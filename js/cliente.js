@@ -589,12 +589,45 @@ async function loadWorkouts() {
     workouts = [];
     workoutsError = true;
   }
-  try { wk = JSON.parse(localStorage.getItem(wkKey()) || 'null'); } catch (e) { wk = null; }
+  // El entreno a medias se guarda en este móvil y también en la nube (documento «en-marcha»), que no es un entreno terminado.
+  let live = null;
+  if (!workoutsError) {
+    const i = workouts.findIndex((w) => w.live);
+    if (i >= 0) { try { live = JSON.parse(workouts[i].json || 'null'); } catch (e) { live = null; } workouts.splice(i, 1); }
+  }
+  let local = null;
+  try { local = JSON.parse(localStorage.getItem(wkKey()) || 'null'); } catch (e) { local = null; }
+  // Si alguno de los dos ya se terminó y está en el diario, no se recupera.
+  const finished = (x) => x && workouts.some((w) => w.id === x.id);
+  if (finished(local)) local = null;
+  if (finished(live)) live = null;
+  wk = local && live ? ((live.savedAt || 0) > (local.savedAt || 0) ? live : local) : local || live;
+  if (wk && wk !== local) { try { localStorage.setItem(wkKey(), JSON.stringify(wk)); } catch (e) { /* sin espacio */ } }
+}
+
+/* Copia en la nube del entreno a medias: así no se pierde aunque se cierre la app, se abra desde otro enlace o se cambie de móvil. */
+const LIVE_ID = 'en-marcha';
+let liveTimer = null;
+let liveDirty = false;
+function pushLive() {
+  clearTimeout(liveTimer); liveTimer = null;
+  if (!liveDirty || !token) return;
+  liveDirty = false;
+  const ref = doc(db, 'portal', token, 'workouts', LIVE_ID);
+  (wk ? setDoc(ref, { id: LIVE_ID, live: true, savedAt: wk.savedAt || Date.now(), json: JSON.stringify(wk) }) : deleteDoc(ref))
+    .catch((e) => { console.error(e); liveDirty = true; liveTimer = setTimeout(pushLive, 15000); });
 }
 
 function saveWk() {
+  if (wk) wk.savedAt = Date.now();
   try { if (wk) localStorage.setItem(wkKey(), JSON.stringify(wk)); else localStorage.removeItem(wkKey()); } catch (e) { /* sin espacio */ }
+  liveDirty = true;
+  clearTimeout(liveTimer);
+  liveTimer = setTimeout(pushLive, wk ? 1500 : 0);
 }
+// Al salir de la app o pasarla a segundo plano, se sube enseguida lo que falte.
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') pushLive(); });
+window.addEventListener('pagehide', pushLive);
 
 /** Lo que hiciste la última vez en ese ejercicio (antes del entreno `beforeId`). */
 function lastSets(ex, beforeId) {
@@ -739,9 +772,18 @@ function bindDiary() {
 }
 
 /* ---------- Entreno en marcha ---------- */
-function startWorkout(i) {
+async function startWorkout(i) {
   const d = (routine().days || [])[i];
   if (!d) return;
+  if (wk) {
+    const done = wk.exercises.reduce((n, x) => n + x.sets.filter((st) => st.done).length, 0);
+    const pick = await choose('Tienes un entreno a medias', `${wk.dayName}${done ? ` · llevas ${done} ${done === 1 ? 'serie hecha' : 'series hechas'}` : ''}. Si empiezas otro, ese se pierde.`, [
+      ['seguir', 'Continuar el que tenía', 'primary'],
+      ['nuevo', 'Empezar uno nuevo', 'danger'],
+    ]);
+    if (pick === 'seguir') { location.hash = '#entreno'; return; }
+    if (pick !== 'nuevo') return;
+  }
   const exercises = [];
   for (const g of d.groups) {
     for (const ex of g.exs) {

@@ -221,7 +221,7 @@ async function fetchPortal(token) {
 async function fetchWorkouts(token) {
   if (!state.user) return null;
   const snap = await getDocs(collection(db, 'portal', token, 'workouts'));
-  return snap.docs.map((d) => d.data()).sort((a, b) => (b.endedAt || 0) - (a.endedAt || 0));
+  return snap.docs.map((d) => d.data()).filter((w) => !w.live).sort((a, b) => (b.endedAt || 0) - (a.endedAt || 0));
 }
 
 /* ---------- IA: resumen de un cliente con Claude (función «resumenCliente» de Firebase) ---------- */
